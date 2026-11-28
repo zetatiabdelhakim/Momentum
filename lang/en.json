@@ -182,7 +182,8 @@
     "download": "Download backup",
     "import": "Import backup",
     "never": "never",
-    "lastBackup": "Last backup: {date}"
+    "lastBackup": "Last backup: {date}",
+    "erase": "Erase all data"
   },
   "backup": {
     "title": "Replace all data?",
@@ -214,7 +215,8 @@
     "remindersOff": "Reminders off · {name}",
     "backupSaved": "Backup downloaded",
     "backupInvalid": "That file isn't a valid Momentum backup.",
-    "imported": "Backup imported"
+    "imported": "Backup imported",
+    "erased": "All data erased"
   },
   "unit": {
     "one": "{amount} {unit}",
@@ -223,5 +225,16 @@
   "durationShort": {
     "h": "{h}h",
     "m": "{m}m"
+  },
+  "erase": {
+    "title": "Erase all data?",
+    "body": "{tasks} and {days} will be deleted. Your theme and language stay.",
+    "days": {
+      "one": "{n} logged day",
+      "other": "{n} logged days"
+    },
+    "undo": "You can undo right after, until you close the app. After that it's permanent.",
+    "backupFirst": "Download a backup first",
+    "confirm": "Erase everything"
   }
 }

@@ -182,7 +182,8 @@
     "download": "Télécharger une sauvegarde",
     "import": "Importer une sauvegarde",
     "never": "jamais",
-    "lastBackup": "Dernière sauvegarde : {date}"
+    "lastBackup": "Dernière sauvegarde : {date}",
+    "erase": "Tout effacer"
   },
   "backup": {
     "title": "Remplacer toutes les données ?",
@@ -214,7 +215,8 @@
     "remindersOff": "Rappels désactivés · {name}",
     "backupSaved": "Sauvegarde téléchargée",
     "backupInvalid": "Ce fichier n’est pas une sauvegarde Momentum valide.",
-    "imported": "Sauvegarde importée"
+    "imported": "Sauvegarde importée",
+    "erased": "Toutes les données ont été effacées"
   },
   "unit": {
     "one": "{amount} {unit}",
@@ -223,5 +225,16 @@
   "durationShort": {
     "h": "{h}h",
     "m": "{m}m"
+  },
+  "erase": {
+    "title": "Effacer toutes les données ?",
+    "body": "{tasks} et {days} seront supprimés. Le thème et la langue sont conservés.",
+    "days": {
+      "one": "{n} jour enregistré",
+      "other": "{n} jours enregistrés"
+    },
+    "undo": "Vous pourrez annuler juste après, tant que l’app reste ouverte. Ensuite, c’est définitif.",
+    "backupFirst": "Télécharger une sauvegarde d’abord",
+    "confirm": "Tout effacer"
   }
 }

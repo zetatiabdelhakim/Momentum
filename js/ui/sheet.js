@@ -123,12 +123,12 @@ export const sheetHeader = (title, subtitle = '') => `
     <button type="button" class="icon-btn sheet-close" data-action="close-sheet" aria-label="${t('common.close')}">${icon('close')}</button>
   </header>`;
 
-/** A small confirmation sheet. onConfirm runs when the confirm button is pressed. */
-export function confirmSheet({ title, body, confirmLabel, danger = false, onConfirm }) {
+/** A small confirmation sheet. onConfirm runs when the confirm button is pressed; `extra` is optional HTML under the text. */
+export function confirmSheet({ title, body, extra = '', confirmLabel, danger = false, onConfirm }) {
   confirmHandler = onConfirm;
   openSheet(() => `
     ${sheetHeader(esc(title))}
-    <div class="sheet-body"><p class="muted">${body}</p></div>
+    <div class="sheet-body"><p class="muted">${body}</p>${extra}</div>
     <footer class="sheet-actions">
       <button class="btn" data-action="close-sheet">${t('common.cancel')}</button>
       <button class="btn ${danger ? 'btn-danger' : 'btn-primary'}" data-action="confirm-sheet" data-autofocus>${esc(confirmLabel)}</button>

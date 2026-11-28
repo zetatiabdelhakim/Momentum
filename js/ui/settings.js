@@ -1,5 +1,5 @@
 // Theme, language, reminder cards and backup.
-import { exportState, getData, notify, parseBackup, replaceState, update } from '../store.js';
+import { commit, exportState, getData, notify, parseBackup, replaceState, update } from '../store.js';
 import { todayKey, toKey } from '../schedule.js';
 import { LANGUAGES, formatDate, languageName, t } from '../i18n.js';
 import { confirmSheet } from './sheet.js';
@@ -49,6 +49,8 @@ export function renderSettings() {
             <input type="file" class="sr-only" accept="application/json,.json" data-change="backup-import"></label>
         </div>
         <p class="muted small">${t('settings.lastBackup', { date: lastBackup })}</p>
+        <button class="btn btn-danger btn-erase" data-action="erase-all" ${getData().tasks.length ? '' : 'disabled'}>
+          ${t('settings.erase')}</button>
       </section>
     </div>`;
 }
@@ -83,10 +85,29 @@ async function importBackup(input) {
   });
 }
 
+/** Deletes every task and its history; theme and language stay. Undo works until the app is closed. */
+function eraseAll() {
+  const { tasks, logs } = getData();
+  const days = new Set(Object.values(logs).flatMap((taskLogs) => Object.keys(taskLogs))).size;
+  confirmSheet({
+    title: t('erase.title'),
+    body: `${t('erase.body', { tasks: t('backup.tasks', { n: tasks.length }), days: t('erase.days', { n: days }) })}<br>${t('erase.undo')}`,
+    extra: `<button class="btn" data-action="backup-download">${t('erase.backupFirst')}</button>`,
+    confirmLabel: t('erase.confirm'),
+    danger: true,
+    onConfirm: () => commit(t('toast.erased'), (state) => {
+      state.tasks = [];
+      state.logs = {};
+      state.timer = null;
+    }),
+  });
+}
+
 export const settingsActions = {
   theme: (el) => update((state) => { state.settings.theme = el.dataset.value; }),
   lang: (el) => update((state) => { state.settings.lang = el.dataset.value; }),
   'backup-download': downloadBackup,
+  'erase-all': eraseAll,
 };
 
 export const settingsChanges = {
