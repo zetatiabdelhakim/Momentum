@@ -1,0 +1,313 @@
+// Task detail, the create/edit form, pausing, archiving and deleting.
+import { commit, getData } from '../store.js';
+import { addDays, currentPause, eachDay, todayKey, weekEnd, weekStart } from '../schedule.js';
+import { dayLevel, done, expected, taskPercent } from '../stats.js';
+import { formatDate, t, weekdayNames } from '../i18n.js';
+import { formatFraction, formatWithUnit } from '../format.js';
+import { COLORS, esc, icon, percentNum, taskVar } from './parts.js';
+import { calendarCard } from './calendar.js';
+import { closeSheet, confirmSheet, openSheet, sheetHeader } from './sheet.js';
+
+const ALL_DAYS = [1, 2, 3, 4, 5, 6, 7];
+const FRACTION_PARTS = [0, 3, 4, 6, 8, 9]; // twelfths: —, ¼, ⅓, ½, ⅔, ¾
+
+const findTask = (id) => getData().tasks.find((task) => task.id === id);
+const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+
+export function scheduleText(task) {
+  const amount = formatWithUnit(task, task.target);
+  if (task.schedule === 'weekly') return t('schedule.perWeek', { amount });
+  const names = weekdayNames('short');
+  const days = task.days.length === 7 ? t('schedule.everyDay') : task.days.map((d) => names[d - 1]).join(', ');
+  return `${t('schedule.perDay', { amount })} · ${days}`;
+}
+
+export function pauseText(task, today) {
+  const pause = currentPause(task, today);
+  if (!pause) return '';
+  return pause.to
+    ? t('task.pausedUntil', { date: formatDate(addDays(pause.to, 1), { day: 'numeric', month: 'long' }) })
+    : t('task.paused');
+}
+
+/* ---------- detail ---------- */
+
+export function renderTaskDetail(id) {
+  const task = findTask(id);
+  if (!task) return `<p class="muted">${t('task.missing')}</p><a class="btn" href="#/tasks">${t('nav.tasks')}</a>`;
+  const { logs } = getData();
+  const today = todayKey();
+  const status = task.archived ? t('task.archived') : pauseText(task, today);
+
+  return `
+    <a class="back-link" href="#/tasks">${icon('back')}${t('nav.tasks')}</a>
+    <header class="detail-head" style="${taskVar(task)}">
+      <span class="detail-bar" aria-hidden="true"></span>
+      <div>
+        <h1 class="page-title">${esc(task.name)}</h1>
+        <p class="muted">${scheduleText(task)}</p>
+        ${status ? `<p class="badge">${status}</p>` : ''}
+      </div>
+    </header>
+    <div class="detail-grid">
+      ${weekLine(task, logs, today)}
+      ${calendarCard(task, logs, today)}
+      ${detailActions(task, today)}
+    </div>`;
+}
+
+function weekLine(task, logs, today) {
+  const from = weekStart(today);
+  const to = weekEnd(today);
+  const names = weekdayNames('narrow');
+  const segments = eachDay(from, to).map((day, i) => {
+    const { kind, ratio } = dayLevel(task, logs, day, today);
+    return `<span class="wk-seg is-${kind}${ratio >= 1 ? ' is-full' : ''}${ratio <= 0 ? ' is-empty' : ''}${day === today ? ' is-today' : ''}"
+      style="--level:${Math.min(ratio, 1).toFixed(2)}"><i></i><span class="micro">${names[i]}</span></span>`;
+  }).join('');
+
+  return `
+    <section class="card" style="${taskVar(task)}">
+      <div class="card-head"><h2 class="eyebrow">${t('dashboard.thisWeek')}</h2></div>
+      <p class="hero hero-m">${percentNum(taskPercent(task, logs, from, to), `wk-${task.id}`)}</p>
+      <p class="muted small num">${t('task.weekDone', { done: formatWithUnit(task, done(task, logs, from, to)), target: formatWithUnit(task, expected(task, from, to)) })}</p>
+      <div class="wk-line" aria-hidden="true">${segments}</div>
+    </section>`;
+}
+
+function detailActions(task, today) {
+  if (task.archived) {
+    return `
+      <section class="card actions">
+        <button class="btn" data-action="restore" data-task="${task.id}">${t('task.restore')}</button>
+        <button class="btn btn-danger" data-action="delete" data-task="${task.id}">${t('task.delete')}</button>
+      </section>`;
+  }
+  const paused = Boolean(currentPause(task, today));
+  return `
+    <section class="card actions">
+      <button class="btn" data-action="edit-task" data-task="${task.id}">${t('task.edit')}</button>
+      <button class="btn" data-action="${paused ? 'resume' : 'pause'}" data-task="${task.id}" data-key="pause">
+        ${t(paused ? 'task.resume' : 'task.pause')}</button>
+      <label class="switch-row">
+        <span>${t('task.reminders')}</span>
+        <input type="checkbox" class="switch" role="switch" data-change="task-reminders" data-task="${task.id}"
+          ${task.remindersOn ? 'checked' : ''}>
+      </label>
+      <button class="btn btn-quiet" data-action="archive" data-task="${task.id}">${t('task.archive')}</button>
+    </section>`;
+}
+
+/* ---------- create / edit form ---------- */
+
+const radio = (name, value, label, checked, disabled = false) => `
+  <label><input type="radio" name="${name}" value="${value}" ${checked ? 'checked' : ''} ${disabled ? 'disabled' : ''}><span>${label}</span></label>`;
+
+function taskForm(id) {
+  const task = id ? findTask(id) : null;
+  if (id && !task) return '';
+  const value = task ?? {
+    name: '', color: COLORS[getData().tasks.length % COLORS.length], type: 'time', unit: '',
+    target: 60, schedule: 'daily', days: ALL_DAYS, remindersOn: true,
+  };
+  const typeLocked = Boolean(task && Object.keys(getData().logs[task.id] ?? {}).length);
+  const isTime = value.type === 'time';
+  const shortNames = weekdayNames('short');
+  const longNames = weekdayNames('long');
+
+  return `
+    <form class="task-form" data-form="task" data-id="${id ?? ''}" novalidate>
+      ${sheetHeader(t(task ? 'form.editTitle' : 'form.newTitle'))}
+      <div class="sheet-body">
+        <label class="field">
+          <span class="field-label">${t('form.name')}</span>
+          <input name="name" maxlength="40" required value="${esc(value.name)}" placeholder="${t('form.namePlaceholder')}" ${task ? '' : 'autofocus'}>
+        </label>
+
+        <fieldset class="field">
+          <legend class="field-label">${t('form.color')}</legend>
+          <div class="swatches">
+            ${COLORS.map((color) => `
+              <label class="swatch-option" style="--task: var(--c-${color})" title="${t(`colors.${color}`)}">
+                <input type="radio" name="color" value="${color}" ${color === value.color ? 'checked' : ''} aria-label="${t(`colors.${color}`)}">
+                <span aria-hidden="true"></span>
+              </label>`).join('')}
+          </div>
+        </fieldset>
+
+        <fieldset class="field">
+          <legend class="field-label">${t('form.type')}</legend>
+          <div class="segmented segmented-radio">
+            ${radio('type', 'time', t('form.time'), isTime, typeLocked)}
+            ${radio('type', 'fraction', t('form.fraction'), !isTime, typeLocked)}
+          </div>
+          ${typeLocked ? `<p class="hint">${t('form.typeLocked')}</p>` : ''}
+        </fieldset>
+
+        <fieldset class="field">
+          <legend class="field-label">${t('form.target')}</legend>
+          <div class="inline-fields only-time">
+            <label class="unit-input"><input type="number" name="hours" min="0" max="24" inputmode="numeric"
+              value="${isTime ? Math.floor(value.target / 60) : 1}"><span>${t('form.hours')}</span></label>
+            <label class="unit-input"><input type="number" name="minutes" min="0" max="59" step="5" inputmode="numeric"
+              value="${isTime ? value.target % 60 : 0}"><span>${t('form.minutes')}</span></label>
+          </div>
+          <div class="inline-fields only-fraction">
+            <input type="number" name="whole" min="0" max="99" inputmode="numeric" aria-label="${t('form.whole')}"
+              value="${isTime ? 1 : Math.floor(value.target / 12)}">
+            <select name="part" aria-label="${t('form.part')}">
+              ${FRACTION_PARTS.map((p) => `<option value="${p}" ${!isTime && value.target % 12 === p ? 'selected' : ''}>${p ? formatFraction(p) : '—'}</option>`).join('')}
+            </select>
+            <input name="unit" maxlength="20" value="${esc(value.unit)}" placeholder="${t('form.unitPlaceholder')}" aria-label="${t('form.unit')}">
+          </div>
+        </fieldset>
+
+        <fieldset class="field">
+          <legend class="field-label">${t('form.schedule')}</legend>
+          <div class="segmented segmented-radio">
+            ${radio('schedule', 'daily', t('form.perDay'), value.schedule === 'daily')}
+            ${radio('schedule', 'weekly', t('form.perWeek'), value.schedule === 'weekly')}
+          </div>
+          <div class="weekdays only-daily">
+            ${ALL_DAYS.map((d) => `
+              <label title="${longNames[d - 1]}"><input type="checkbox" name="days" value="${d}" ${value.days.includes(d) ? 'checked' : ''}
+                aria-label="${longNames[d - 1]}"><span>${shortNames[d - 1]}</span></label>`).join('')}
+          </div>
+          <p class="hint only-weekly">${t('form.weeklyHint')}</p>
+        </fieldset>
+
+        <label class="switch-row">
+          <span>${t('task.reminders')}</span>
+          <input type="checkbox" class="switch" role="switch" name="remindersOn" ${value.remindersOn ? 'checked' : ''}>
+        </label>
+        <p class="form-error" role="alert"></p>
+      </div>
+      <footer class="sheet-actions">
+        <button type="button" class="btn" data-action="close-sheet">${t('common.cancel')}</button>
+        <button type="submit" class="btn btn-primary">${t(task ? 'common.save' : 'form.create')}</button>
+      </footer>
+    </form>`;
+}
+
+function readForm(form) {
+  const f = new FormData(form);
+  const existing = findTask(form.dataset.id);
+  const type = f.get('type') ?? existing.type; // disabled radios are not submitted
+  const schedule = f.get('schedule');
+  const target = type === 'time'
+    ? Number(f.get('hours')) * 60 + Number(f.get('minutes'))
+    : Number(f.get('whole')) * 12 + Number(f.get('part'));
+  return {
+    name: f.get('name').trim(),
+    color: f.get('color'),
+    type,
+    unit: type === 'fraction' ? f.get('unit').trim() : '',
+    target: Math.round(target),
+    schedule,
+    days: schedule === 'daily' ? f.getAll('days').map(Number) : ALL_DAYS,
+    remindersOn: f.has('remindersOn'),
+  };
+}
+
+function formError(fields) {
+  if (!fields.name) return t('form.errorName');
+  if (!(fields.target > 0)) return t('form.errorTarget');
+  if (!fields.days.length) return t('form.errorDays');
+  return '';
+}
+
+function saveTask(form) {
+  const fields = readForm(form);
+  const error = formError(fields);
+  if (error) {
+    form.querySelector('.form-error').textContent = error;
+    return;
+  }
+  const id = form.dataset.id;
+  closeSheet();
+  commit(t(id ? 'toast.taskUpdated' : 'toast.taskCreated', { name: fields.name }), (state) => {
+    if (id) Object.assign(state.tasks.find((task) => task.id === id), fields);
+    else state.tasks.push({ id: newId(), ...fields, createdAt: todayKey(), pauses: [], archived: false });
+  });
+}
+
+/* ---------- pause ---------- */
+
+function pauseForm(id) {
+  const task = findTask(id);
+  if (!task) return '';
+  const tomorrow = addDays(todayKey(), 1);
+  return `
+    <form data-form="pause" data-id="${id}">
+      ${sheetHeader(t('pause.title', { name: esc(task.name) }))}
+      <div class="sheet-body">
+        <label class="choice"><input type="radio" name="until" value="open" checked><span>${t('pause.untilResume')}</span></label>
+        <label class="choice"><input type="radio" name="until" value="date"><span>${t('pause.resumeOn')}</span>
+          <input type="date" name="resumeOn" min="${tomorrow}" value="${addDays(tomorrow, 6)}" aria-label="${t('pause.resumeOn')}"></label>
+        <p class="hint">${t('pause.hint')}</p>
+      </div>
+      <footer class="sheet-actions">
+        <button type="button" class="btn" data-action="close-sheet">${t('common.cancel')}</button>
+        <button type="submit" class="btn btn-primary">${t('task.pause')}</button>
+      </footer>
+    </form>`;
+}
+
+function savePause(form) {
+  const f = new FormData(form);
+  const task = findTask(form.dataset.id);
+  const today = todayKey();
+  const resumeOn = f.get('resumeOn');
+  const to = f.get('until') === 'date' && resumeOn > today ? addDays(resumeOn, -1) : null;
+  closeSheet();
+  commit(t('toast.paused', { name: task.name }), (state) => {
+    state.tasks.find((x) => x.id === task.id).pauses.push({ from: today, to });
+  });
+}
+
+/* ---------- actions ---------- */
+
+function setTask(id, message, change) {
+  commit(t(message, { name: findTask(id).name }), (state) => change(state.tasks.find((task) => task.id === id), state));
+}
+
+export const taskActions = {
+  'new-task': () => openSheet(() => taskForm(null)),
+  'edit-task': (el) => openSheet(() => taskForm(el.dataset.task)),
+  pause: (el) => openSheet(() => pauseForm(el.dataset.task)),
+  resume: (el) => setTask(el.dataset.task, 'toast.resumed', (task) => {
+    const today = todayKey();
+    const pause = currentPause(task, today);
+    if (pause.from === today) task.pauses.splice(task.pauses.indexOf(pause), 1);
+    else pause.to = addDays(today, -1);
+  }),
+  archive: (el) => setTask(el.dataset.task, 'toast.archived', (task, state) => {
+    task.archived = true;
+    if (state.timer?.taskId === task.id) state.timer = null;
+  }),
+  restore: (el) => setTask(el.dataset.task, 'toast.restored', (task) => { task.archived = false; }),
+  delete: (el) => {
+    const task = findTask(el.dataset.task);
+    confirmSheet({
+      title: t('task.deleteTitle', { name: task.name }),
+      body: t('task.deleteBody'),
+      confirmLabel: t('task.delete'),
+      danger: true,
+      onConfirm: () => {
+        commit(t('toast.deleted', { name: task.name }), (state) => {
+          state.tasks = state.tasks.filter((x) => x.id !== task.id);
+          delete state.logs[task.id];
+          if (state.timer?.taskId === task.id) state.timer = null;
+        });
+        if (location.hash.startsWith('#/task/')) location.hash = '#/tasks';
+      },
+    });
+  },
+};
+
+export const taskForms = { task: saveTask, pause: savePause };
+
+export const taskChanges = {
+  'task-reminders': (el) => setTask(el.dataset.task, el.checked ? 'toast.remindersOn' : 'toast.remindersOff',
+    (task) => { task.remindersOn = el.checked; }),
+};

@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0a0a0b">
+  <meta name="color-scheme" content="dark light">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <title>Momentum</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="icons/icon-192.png">
+  <link rel="stylesheet" href="css/tokens.css">
+  <link rel="stylesheet" href="css/base.css">
+  <link rel="stylesheet" href="css/components.css">
+  <link rel="stylesheet" href="css/views.css">
+  <script type="module" src="js/app.js"></script>
+</head>
+<body>
+  <div id="splash" aria-hidden="true"><img src="icons/icon.svg" alt=""></div>
+
+  <div class="shell">
+    <aside class="sidebar">
+      <a class="brand" href="#/">
+        <img src="icons/icon.svg" alt="">
+        <span data-i18n="app.name"></span>
+      </a>
+      <nav class="side-nav" data-i18n-label="nav.label">
+        <a href="#/" data-nav="dashboard"><svg class="icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M2.5 2.5h4.5v4.5h-4.5zM9 2.5h4.5v4.5H9zM2.5 9h4.5v4.5h-4.5zM9 9h4.5v4.5H9z"/></svg><span data-i18n="nav.today"></span></a>
+        <a href="#/tasks" data-nav="tasks"><svg class="icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M2.5 4h11M2.5 8h11M2.5 12h7"/></svg><span data-i18n="nav.tasks"></span></a>
+        <a href="#/settings" data-nav="settings"><svg class="icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M2.5 4.5h11M2.5 11.5h11"/><rect x="9" y="3" width="3" height="3" rx=".8"/><rect x="4" y="10" width="3" height="3" rx=".8"/></svg><span data-i18n="nav.settings"></span></a>
+      </nav>
+      <p class="credit"><span data-i18n="app.credit"></span><img src="icons/infinity.svg" alt="" class="credit-mark"></p>
+    </aside>
+
+    <main class="main">
+      <div id="view" tabindex="-1"></div>
+      <p class="credit credit-main"><span data-i18n="app.credit"></span><img src="icons/infinity.svg" alt="" class="credit-mark"></p>
+    </main>
+
+    <nav class="tabbar" data-i18n-label="nav.label">
+      <a href="#/" data-nav="dashboard"><svg class="icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M2.5 2.5h4.5v4.5h-4.5zM9 2.5h4.5v4.5H9zM2.5 9h4.5v4.5h-4.5zM9 9h4.5v4.5H9z"/></svg><span data-i18n="nav.today"></span></a>
+      <a href="#/tasks" data-nav="tasks"><svg class="icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M2.5 4h11M2.5 8h11M2.5 12h7"/></svg><span data-i18n="nav.tasks"></span></a>
+      <a href="#/settings" data-nav="settings"><svg class="icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M2.5 4.5h11M2.5 11.5h11"/><rect x="9" y="3" width="3" height="3" rx=".8"/><rect x="4" y="10" width="3" height="3" rx=".8"/></svg><span data-i18n="nav.settings"></span></a>
+    </nav>
+  </div>
+
+  <div id="timer-pill" class="timer-pill" hidden></div>
+  <div id="toast" class="toast" popover="manual" role="status" aria-live="polite"></div>
+  <dialog id="sheet" class="sheet"></dialog>
+</body>
+</html>

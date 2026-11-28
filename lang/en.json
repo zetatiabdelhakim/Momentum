@@ -1,0 +1,219 @@
+{
+  "app": {
+    "name": "Momentum",
+    "credit": "Made by Abdelhakim Zetati"
+  },
+  "nav": {
+    "label": "Main",
+    "today": "Today",
+    "tasks": "Tasks",
+    "settings": "Settings"
+  },
+  "period": {
+    "week": "Week",
+    "month": "Month",
+    "year": "Year"
+  },
+  "dashboard": {
+    "overall": "Overall progress",
+    "period": "Period",
+    "whole": {
+      "week": "Whole week · {value}%",
+      "month": "Whole month · {value}%",
+      "year": "Whole year · {value}%"
+    },
+    "capCaption": "Each task counts up to 100%, so overall reflects real progress.",
+    "thisWeek": "This week",
+    "today": "Today",
+    "allPaused": "Every task is paused today.",
+    "emptyTitle": "Start with one task",
+    "emptyText": "Pick something you want to keep doing. Momentum shows how steadily you do it.",
+    "dismiss": "Dismiss",
+    "reminders": "Reminders"
+  },
+  "tasks": {
+    "new": "New task",
+    "active": "Active",
+    "paused": "Paused",
+    "archived": "Archived",
+    "noActive": "No active tasks."
+  },
+  "card": {
+    "today": "today",
+    "week": "this week",
+    "restDay": "Nothing needed today",
+    "left": "{amount} left this week",
+    "weekDone": "Week complete",
+    "suggest": "Suggested today · {amount}",
+    "allGood": "All good"
+  },
+  "behind": {
+    "sessions": {
+      "one": "Behind: {n} session ({days})",
+      "other": "Behind: {n} sessions ({days})"
+    },
+    "amount": "Behind: {amount} this week"
+  },
+  "reminder": {
+    "sessions": {
+      "one": "{n} session owed this week ({days})",
+      "other": "{n} sessions owed this week ({days})"
+    },
+    "amount": "{amount} owed this week"
+  },
+  "review": {
+    "title": "Weekly review",
+    "best": "Best",
+    "weakest": "Needs care",
+    "time": "Time logged"
+  },
+  "timer": {
+    "start": "Start focus timer for {name}",
+    "startShort": "Start focus timer",
+    "busy": "A timer is already running",
+    "stop": "Stop timer and log time"
+  },
+  "quick": {
+    "toggle": "Switch between adding and subtracting"
+  },
+  "duration": {
+    "h": "{h}h",
+    "m": "{m}m",
+    "hm": "{h}h {m}m"
+  },
+  "schedule": {
+    "perDay": "{amount} per day",
+    "perWeek": "{amount} per week",
+    "everyDay": "Every day"
+  },
+  "task": {
+    "paused": "Paused",
+    "pausedUntil": "Paused · resumes {date}",
+    "archived": "Archived",
+    "missing": "This task no longer exists.",
+    "weekDone": "{done} of {target}",
+    "edit": "Edit",
+    "pause": "Pause",
+    "resume": "Resume",
+    "reminders": "Reminder cards",
+    "archive": "Archive",
+    "restore": "Restore",
+    "delete": "Delete",
+    "deleteTitle": "Delete “{name}”?",
+    "deleteBody": "The task and its whole history will be removed. You can still undo right after."
+  },
+  "form": {
+    "newTitle": "New task",
+    "editTitle": "Edit task",
+    "name": "Name",
+    "namePlaceholder": "Reading, Piano, Running…",
+    "color": "Color",
+    "type": "Type",
+    "time": "Time",
+    "fraction": "Amount",
+    "typeLocked": "The type can't change once time or amounts are logged.",
+    "target": "Target",
+    "hours": "h",
+    "minutes": "min",
+    "whole": "Whole units",
+    "part": "Fraction",
+    "unit": "Unit",
+    "unitPlaceholder": "Unit, singular (e.g. chapter)",
+    "schedule": "Schedule",
+    "perDay": "Per day",
+    "perWeek": "Per week",
+    "weeklyHint": "Done on any days of the week.",
+    "create": "Create",
+    "errorName": "Give the task a name.",
+    "errorTarget": "Set a target above zero.",
+    "errorDays": "Choose at least one day."
+  },
+  "colors": {
+    "slate": "Slate",
+    "sage": "Sage",
+    "sand": "Sand",
+    "rose": "Rose",
+    "lavender": "Lavender",
+    "teal": "Teal",
+    "clay": "Clay",
+    "stone": "Stone"
+  },
+  "pause": {
+    "title": "Pause {name}",
+    "untilResume": "Until I resume",
+    "resumeOn": "Resume on",
+    "hint": "Paused days don't count toward any percentage or reminder."
+  },
+  "calendar": {
+    "previous": "Previous month",
+    "next": "Next month",
+    "soFar": "So far this month",
+    "whole": "Whole month · {value}%"
+  },
+  "day": {
+    "paused": "Paused day",
+    "week": "Week · {done} of {target}",
+    "unscheduled": "Not scheduled · still counts toward the week",
+    "target": "Target {target}",
+    "note": "Note",
+    "notePlaceholder": "Optional, e.g. why it was missed"
+  },
+  "common": {
+    "close": "Close",
+    "cancel": "Cancel",
+    "done": "Done",
+    "save": "Save"
+  },
+  "settings": {
+    "appearance": "Appearance",
+    "theme": "Theme",
+    "dark": "Dark",
+    "light": "Light",
+    "language": "Language",
+    "reminders": "Reminders",
+    "reminderCards": "Reminder cards",
+    "reminderHint": "Show a card on Today when a task falls behind this week.",
+    "backup": "Backup",
+    "backupHint": "Your data lives only on this device. Keep a copy somewhere safe.",
+    "download": "Download backup",
+    "import": "Import backup",
+    "never": "never",
+    "lastBackup": "Last backup: {date}"
+  },
+  "backup": {
+    "title": "Replace all data?",
+    "tasks": {
+      "one": "{n} task",
+      "other": "{n} tasks"
+    },
+    "range": "{from} – {to}",
+    "warning": "Everything currently in Momentum will be replaced by this backup.",
+    "replace": "Replace data"
+  },
+  "toast": {
+    "undo": "Undo",
+    "undone": "Undone: {what}",
+    "logged": "{amount} · {name}",
+    "loggedOn": "{amount} · {name} · {date}",
+    "note": "Note saved · {name} · {date}",
+    "timerStarted": "Timer started · {name}",
+    "timerLogged": "{amount} logged · {name}",
+    "timerShort": "Timer stopped · under a minute, nothing logged",
+    "taskCreated": "Created {name}",
+    "taskUpdated": "Updated {name}",
+    "paused": "Paused {name}",
+    "resumed": "Resumed {name}",
+    "archived": "Archived {name}",
+    "restored": "Restored {name}",
+    "deleted": "Deleted {name}",
+    "remindersOn": "Reminders on · {name}",
+    "remindersOff": "Reminders off · {name}",
+    "backupSaved": "Backup downloaded",
+    "backupInvalid": "That file isn't a valid Momentum backup.",
+    "imported": "Backup imported"
+  },
+  "unit": {
+    "one": "{amount} {unit}",
+    "other": "{amount} {unit}s"
+  }
+}

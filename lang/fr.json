@@ -1,0 +1,219 @@
+{
+  "app": {
+    "name": "Momentum",
+    "credit": "Réalisé par Abdelhakim Zetati"
+  },
+  "nav": {
+    "label": "Principal",
+    "today": "Aujourd’hui",
+    "tasks": "Tâches",
+    "settings": "Réglages"
+  },
+  "period": {
+    "week": "Semaine",
+    "month": "Mois",
+    "year": "Année"
+  },
+  "dashboard": {
+    "overall": "Progression globale",
+    "period": "Période",
+    "whole": {
+      "week": "Semaine entière · {value} %",
+      "month": "Mois entier · {value} %",
+      "year": "Année entière · {value} %"
+    },
+    "capCaption": "Chaque tâche compte au plus pour 100 %, pour que le total reflète la progression réelle.",
+    "thisWeek": "Cette semaine",
+    "today": "Aujourd’hui",
+    "allPaused": "Toutes les tâches sont en pause aujourd’hui.",
+    "emptyTitle": "Commencez par une tâche",
+    "emptyText": "Choisissez une chose que vous voulez faire régulièrement. Momentum montre votre constance.",
+    "dismiss": "Masquer",
+    "reminders": "Rappels"
+  },
+  "tasks": {
+    "new": "Nouvelle tâche",
+    "active": "Actives",
+    "paused": "En pause",
+    "archived": "Archivées",
+    "noActive": "Aucune tâche active."
+  },
+  "card": {
+    "today": "aujourd’hui",
+    "week": "cette semaine",
+    "restDay": "Rien de prévu aujourd’hui",
+    "left": "Reste {amount} cette semaine",
+    "weekDone": "Semaine terminée",
+    "suggest": "Suggéré aujourd’hui · {amount}",
+    "allGood": "Tout va bien"
+  },
+  "behind": {
+    "sessions": {
+      "one": "En retard : {n} séance ({days})",
+      "other": "En retard : {n} séances ({days})"
+    },
+    "amount": "En retard : {amount} cette semaine"
+  },
+  "reminder": {
+    "sessions": {
+      "one": "{n} séance à rattraper cette semaine ({days})",
+      "other": "{n} séances à rattraper cette semaine ({days})"
+    },
+    "amount": "{amount} à rattraper cette semaine"
+  },
+  "review": {
+    "title": "Bilan de la semaine",
+    "best": "Meilleure",
+    "weakest": "À soigner",
+    "time": "Temps enregistré"
+  },
+  "timer": {
+    "start": "Lancer le minuteur pour {name}",
+    "startShort": "Lancer le minuteur",
+    "busy": "Un minuteur tourne déjà",
+    "stop": "Arrêter le minuteur et enregistrer"
+  },
+  "quick": {
+    "toggle": "Basculer entre ajouter et retirer"
+  },
+  "duration": {
+    "h": "{h} h",
+    "m": "{m} min",
+    "hm": "{h} h {m}"
+  },
+  "schedule": {
+    "perDay": "{amount} par jour",
+    "perWeek": "{amount} par semaine",
+    "everyDay": "Tous les jours"
+  },
+  "task": {
+    "paused": "En pause",
+    "pausedUntil": "En pause · reprise le {date}",
+    "archived": "Archivée",
+    "missing": "Cette tâche n’existe plus.",
+    "weekDone": "{done} sur {target}",
+    "edit": "Modifier",
+    "pause": "Mettre en pause",
+    "resume": "Reprendre",
+    "reminders": "Cartes de rappel",
+    "archive": "Archiver",
+    "restore": "Restaurer",
+    "delete": "Supprimer",
+    "deleteTitle": "Supprimer « {name} » ?",
+    "deleteBody": "La tâche et tout son historique seront supprimés. Vous pourrez encore annuler juste après."
+  },
+  "form": {
+    "newTitle": "Nouvelle tâche",
+    "editTitle": "Modifier la tâche",
+    "name": "Nom",
+    "namePlaceholder": "Lecture, piano, course…",
+    "color": "Couleur",
+    "type": "Type",
+    "time": "Temps",
+    "fraction": "Quantité",
+    "typeLocked": "Le type ne peut plus changer une fois du temps ou des quantités enregistrés.",
+    "target": "Objectif",
+    "hours": "h",
+    "minutes": "min",
+    "whole": "Unités entières",
+    "part": "Fraction",
+    "unit": "Unité",
+    "unitPlaceholder": "Unité, au singulier (ex. chapitre)",
+    "schedule": "Rythme",
+    "perDay": "Par jour",
+    "perWeek": "Par semaine",
+    "weeklyHint": "À faire n’importe quel jour de la semaine.",
+    "create": "Créer",
+    "errorName": "Donnez un nom à la tâche.",
+    "errorTarget": "Fixez un objectif supérieur à zéro.",
+    "errorDays": "Choisissez au moins un jour."
+  },
+  "colors": {
+    "slate": "Ardoise",
+    "sage": "Sauge",
+    "sand": "Sable",
+    "rose": "Rose",
+    "lavender": "Lavande",
+    "teal": "Sarcelle",
+    "clay": "Argile",
+    "stone": "Pierre"
+  },
+  "pause": {
+    "title": "Mettre {name} en pause",
+    "untilResume": "Jusqu’à ce que je reprenne",
+    "resumeOn": "Reprendre le",
+    "hint": "Les jours en pause ne comptent dans aucun pourcentage ni rappel."
+  },
+  "calendar": {
+    "previous": "Mois précédent",
+    "next": "Mois suivant",
+    "soFar": "Depuis le début du mois",
+    "whole": "Mois entier · {value} %"
+  },
+  "day": {
+    "paused": "Jour en pause",
+    "week": "Semaine · {done} sur {target}",
+    "unscheduled": "Non prévu · compte quand même pour la semaine",
+    "target": "Objectif {target}",
+    "note": "Note",
+    "notePlaceholder": "Facultatif, ex. pourquoi c’était manqué"
+  },
+  "common": {
+    "close": "Fermer",
+    "cancel": "Annuler",
+    "done": "Terminé",
+    "save": "Enregistrer"
+  },
+  "settings": {
+    "appearance": "Apparence",
+    "theme": "Thème",
+    "dark": "Sombre",
+    "light": "Clair",
+    "language": "Langue",
+    "reminders": "Rappels",
+    "reminderCards": "Cartes de rappel",
+    "reminderHint": "Afficher une carte sur Aujourd’hui quand une tâche prend du retard cette semaine.",
+    "backup": "Sauvegarde",
+    "backupHint": "Vos données restent uniquement sur cet appareil. Gardez-en une copie en lieu sûr.",
+    "download": "Télécharger une sauvegarde",
+    "import": "Importer une sauvegarde",
+    "never": "jamais",
+    "lastBackup": "Dernière sauvegarde : {date}"
+  },
+  "backup": {
+    "title": "Remplacer toutes les données ?",
+    "tasks": {
+      "one": "{n} tâche",
+      "other": "{n} tâches"
+    },
+    "range": "{from} – {to}",
+    "warning": "Tout le contenu actuel de Momentum sera remplacé par cette sauvegarde.",
+    "replace": "Remplacer"
+  },
+  "toast": {
+    "undo": "Annuler",
+    "undone": "Annulé : {what}",
+    "logged": "{amount} · {name}",
+    "loggedOn": "{amount} · {name} · {date}",
+    "note": "Note enregistrée · {name} · {date}",
+    "timerStarted": "Minuteur lancé · {name}",
+    "timerLogged": "{amount} enregistrés · {name}",
+    "timerShort": "Minuteur arrêté · moins d’une minute, rien d’enregistré",
+    "taskCreated": "{name} créée",
+    "taskUpdated": "{name} modifiée",
+    "paused": "{name} en pause",
+    "resumed": "{name} reprise",
+    "archived": "{name} archivée",
+    "restored": "{name} restaurée",
+    "deleted": "{name} supprimée",
+    "remindersOn": "Rappels activés · {name}",
+    "remindersOff": "Rappels désactivés · {name}",
+    "backupSaved": "Sauvegarde téléchargée",
+    "backupInvalid": "Ce fichier n’est pas une sauvegarde Momentum valide.",
+    "imported": "Sauvegarde importée"
+  },
+  "unit": {
+    "one": "{amount} {unit}",
+    "other": "{amount} {unit}s"
+  }
+}

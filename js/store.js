@@ -1,0 +1,122 @@
+// App state, persisted to localStorage. Every user change goes through commit() so it can be undone.
+import { pushUndo, popUndo } from './undo.js';
+import { addDays, todayKey, weekId } from './schedule.js';
+
+const STORAGE_KEY = 'momentum';
+export const SCHEMA_VERSION = 1;
+
+const freshState = () => ({
+  version: SCHEMA_VERSION,
+  settings: { theme: 'dark', lang: 'en', remindersEnabled: true, lastBackup: null },
+  tasks: [],
+  logs: {},
+  dismissed: {},
+  timer: null,
+});
+
+let data = load();
+const listeners = new Set();
+
+function load() {
+  try {
+    const saved = JSON.parse(localStorage.getItem(STORAGE_KEY));
+    if (!saved) return freshState();
+    const state = { ...freshState(), ...saved, settings: { ...freshState().settings, ...saved.settings } };
+    return dropOldDismissals(state);
+  } catch {
+    return freshState();
+  }
+}
+
+/** Dismissed reminders only matter for this week (and last week's review on Monday). */
+function dropOldDismissals(state) {
+  const today = todayKey();
+  const keep = [weekId(today), weekId(addDays(today, -7))];
+  state.dismissed = Object.fromEntries(Object.entries(state.dismissed).filter(([id]) => keep.includes(id)));
+  return state;
+}
+
+const save = () => localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+const emit = (event) => listeners.forEach((fn) => fn(event));
+const undoableSnapshot = () => JSON.stringify({ tasks: data.tasks, logs: data.logs, timer: data.timer });
+
+export const getData = () => data;
+export const subscribe = (fn) => listeners.add(fn);
+
+/** An undoable change. `message` is shown in the toast. */
+export function commit(message, mutate) {
+  pushUndo({ message, snapshot: undoableSnapshot() });
+  mutate(data);
+  save();
+  emit({ message });
+}
+
+/** A change that is not part of undo history (settings, dismissals). */
+export function update(mutate, info = '') {
+  mutate(data);
+  save();
+  emit({ info });
+}
+
+/** A message with no data change (shown as a toast). */
+export const notify = (info) => emit({ info });
+
+export function undo() {
+  const entry = popUndo();
+  if (!entry) return;
+  Object.assign(data, JSON.parse(entry.snapshot));
+  save();
+  emit({ undone: entry.message });
+}
+
+/* ---------- log helpers (used inside commit callbacks) ---------- */
+
+export const getEntry = (state, taskId, key) => state.logs[taskId]?.[key] ?? { value: 0, note: '' };
+
+export function setEntry(state, taskId, key, entry) {
+  const taskLogs = (state.logs[taskId] ??= {});
+  if (!entry.value && !entry.note) delete taskLogs[key];
+  else taskLogs[key] = { value: entry.value, note: entry.note ?? '' };
+}
+
+/* ---------- backup ---------- */
+
+export function exportState() {
+  const { timer, ...rest } = data;
+  return { ...rest, exportedAt: new Date().toISOString() };
+}
+
+const isDateKey = (value) => typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value);
+
+function isValidTask(task) {
+  return task && typeof task.id === 'string' && typeof task.name === 'string'
+    && ['time', 'fraction'].includes(task.type) && ['daily', 'weekly'].includes(task.schedule)
+    && Number.isFinite(task.target) && task.target > 0
+    && Array.isArray(task.days) && Array.isArray(task.pauses) && isDateKey(task.createdAt);
+}
+
+/** Returns { state, summary } for a valid backup, or null. */
+export function parseBackup(text) {
+  let backup;
+  try { backup = JSON.parse(text); } catch { return null; }
+  if (!backup || backup.version !== SCHEMA_VERSION || !Array.isArray(backup.tasks)) return null;
+  if (!backup.tasks.every(isValidTask) || typeof backup.logs !== 'object' || !backup.logs) return null;
+
+  const dates = [
+    ...backup.tasks.map((t) => t.createdAt),
+    ...Object.values(backup.logs).flatMap((taskLogs) => Object.keys(taskLogs)),
+  ].filter(isDateKey).sort();
+
+  const state = {
+    ...freshState(),
+    settings: { ...freshState().settings, ...backup.settings },
+    tasks: backup.tasks,
+    logs: backup.logs,
+    dismissed: backup.dismissed ?? {},
+  };
+  return { state, summary: { tasks: backup.tasks.length, from: dates[0], to: dates.at(-1) } };
+}
+
+export function replaceState(message, next) {
+  commit(message, (state) => Object.assign(state, next, { timer: null }));
+}
