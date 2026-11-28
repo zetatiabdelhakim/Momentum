@@ -11,6 +11,12 @@ import { closeSheet, confirmSheet, openSheet, sheetHeader } from './sheet.js';
 const ALL_DAYS = [1, 2, 3, 4, 5, 6, 7];
 const FRACTION_PARTS = [0, 3, 4, 6, 8, 9]; // twelfths: —, ¼, ⅓, ½, ⅔, ¾
 
+/** 'Mon' → 'Mo', 'lun.' → 'Lu' */
+function twoLetters(name) {
+  const letters = name.replace(/[^\p{L}]/gu, '');
+  return letters.charAt(0).toLocaleUpperCase() + letters.charAt(1);
+}
+
 const findTask = (id) => getData().tasks.find((task) => task.id === id);
 const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
 
@@ -112,7 +118,7 @@ function taskForm(id) {
   };
   const typeLocked = Boolean(task && Object.keys(getData().logs[task.id] ?? {}).length);
   const isTime = value.type === 'time';
-  const shortNames = weekdayNames('short');
+  const dayLabels = weekdayNames('short').map(twoLetters);
   const longNames = weekdayNames('long');
 
   return `
@@ -121,7 +127,7 @@ function taskForm(id) {
       <div class="sheet-body">
         <label class="field">
           <span class="field-label">${t('form.name')}</span>
-          <input name="name" maxlength="40" required value="${esc(value.name)}" placeholder="${t('form.namePlaceholder')}" ${task ? '' : 'autofocus'}>
+          <input name="name" maxlength="40" required value="${esc(value.name)}" placeholder="${t('form.namePlaceholder')}" ${task ? '' : 'data-autofocus'}>
         </label>
 
         <fieldset class="field">
@@ -171,7 +177,7 @@ function taskForm(id) {
           <div class="weekdays only-daily">
             ${ALL_DAYS.map((d) => `
               <label title="${longNames[d - 1]}"><input type="checkbox" name="days" value="${d}" ${value.days.includes(d) ? 'checked' : ''}
-                aria-label="${longNames[d - 1]}"><span>${shortNames[d - 1]}</span></label>`).join('')}
+                aria-label="${longNames[d - 1]}"><span>${dayLabels[d - 1]}</span></label>`).join('')}
           </div>
           <p class="hint only-weekly">${t('form.weeklyHint')}</p>
         </fieldset>

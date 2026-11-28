@@ -7,6 +7,7 @@
 html {
   -webkit-text-size-adjust: 100%;
   text-size-adjust: 100%;
+  touch-action: manipulation; /* no double-tap-zoom wait: taps register immediately */
   background: var(--bg);
 }
 

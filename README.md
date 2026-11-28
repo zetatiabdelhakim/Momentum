@@ -44,6 +44,8 @@ js/   app.js            boot, routing, rendering, event delegation
 lang/ en.json fr.json   all UI text
 icons/                  logo (SVG) and generated PNG icons
 tools/make-icons.mjs    renders the PNG icons from icons/icon.svg
+tools/make-demo-data.mjs  writes the demo backups in demo/
+demo/                   two demo backups to import
 tests/stats.test.mjs    edge cases for the maths
 ```
 
@@ -55,6 +57,21 @@ tests/stats.test.mjs    edge cases for the maths
 - **So far** counts expected amounts up to today; **whole** counts the full week, month or year.
 - **Behind** this week = what earlier days asked for minus what was logged on them. Today's log first covers today's own share; any surplus pays back earlier days.
 - Fraction amounts are stored as whole twelfths (¼ = 3, ⅓ = 4, ½ = 6, 1 = 12), so sums are exact.
+
+## Demo data
+
+Two ready-made backups live in `demo/`. Import one from **Settings → Import backup** (it replaces your data, and Undo brings it back):
+
+- `momentum-demo-steady.json`: a routine that mostly works. Months of history, a per-day time task with days over 100%, a Mon–Fri chapter task, per-week time and page tasks, a task created mid-month, day notes, and an archived task. This week is on track.
+- `momentum-demo-catch-up.json`: every edge case at once. Two missed sessions this week, partial days, a per-week task behind pace, a 166% week, a two-week gap, a task paused until resumed, one paused until a date, a finished mid-week pause, a task with reminders off, a task created this week with a 300% day, one created today, and an archived task.
+
+The files are dated around the day they were made. Regenerate them so this week's scenarios line up with today:
+
+```sh
+node tools/make-demo-data.mjs
+```
+
+They carry no settings, so importing keeps your theme and language.
 
 ## Adding a language
 

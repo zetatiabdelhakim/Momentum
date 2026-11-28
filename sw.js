@@ -1,6 +1,6 @@
 // Offline support: every app file is cached on install and served cache-first.
 // Bump VERSION whenever a file changes so clients pick up the new set.
-const VERSION = 'momentum-v1';
+const VERSION = 'momentum-v2';
 
 const FILES = [
   './',

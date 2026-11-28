@@ -130,12 +130,16 @@
   },
   "colors": {
     "slate": "Ardoise",
-    "sage": "Sauge",
-    "sand": "Sable",
-    "rose": "Rose",
-    "lavender": "Lavande",
+    "ocean": "Océan",
     "teal": "Sarcelle",
+    "sage": "Sauge",
+    "moss": "Mousse",
+    "sand": "Sable",
+    "ochre": "Ocre",
     "clay": "Argile",
+    "rose": "Rose",
+    "plum": "Prune",
+    "lavender": "Lavande",
     "stone": "Pierre"
   },
   "pause": {
@@ -215,5 +219,9 @@
   "unit": {
     "one": "{amount} {unit}",
     "other": "{amount} {unit}s"
+  },
+  "durationShort": {
+    "h": "{h}h",
+    "m": "{m}m"
   }
 }

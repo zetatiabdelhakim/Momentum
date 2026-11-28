@@ -36,4 +36,10 @@ export function formatWithUnit(task, value) {
   return t('unit', { n: Math.ceil(value - 1e-9) / 12, amount, unit: task.unit });
 }
 
+/** Compact labels for the quick buttons, in every language: '10m', '1h', '½'. */
+export function formatQuickAmount(task, value) {
+  if (task.type === 'fraction') return formatFraction(value);
+  return value % 60 ? t('durationShort.m', { m: value }) : t('durationShort.h', { h: value / 60 });
+}
+
 export const formatPercent = (value) => (value === null ? '—' : formatNumber(Math.round(value)));

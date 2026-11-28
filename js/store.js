@@ -109,7 +109,7 @@ export function parseBackup(text) {
 
   const state = {
     ...freshState(),
-    settings: { ...freshState().settings, ...backup.settings },
+    settings: { ...data.settings, ...backup.settings }, // a file without settings keeps the current ones
     tasks: backup.tasks,
     logs: backup.logs,
     dismissed: backup.dismissed ?? {},

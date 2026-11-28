@@ -2,9 +2,11 @@
 import { commit, getData, getEntry, setEntry } from '../store.js';
 import { todayKey } from '../schedule.js';
 import { formatDate, t } from '../i18n.js';
-import { QUICK_AMOUNTS, formatPercent, formatValue } from '../format.js';
+import { QUICK_AMOUNTS, formatPercent, formatQuickAmount, formatValue } from '../format.js';
 
-export const COLORS = ['slate', 'sage', 'sand', 'rose', 'lavender', 'teal', 'clay', 'stone'];
+export const COLORS = [
+  'slate', 'ocean', 'teal', 'sage', 'moss', 'sand', 'ochre', 'clay', 'rose', 'plum', 'lavender', 'stone',
+];
 
 const ESCAPES = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
 export const esc = (text) => String(text).replace(/[&<>"']/g, (c) => ESCAPES[c]);
@@ -70,7 +72,7 @@ export function quickButtons(task, date, scope) {
   const chips = QUICK_AMOUNTS[task.type].map((amount) => `
     <button class="chip" data-action="quick" data-task="${task.id}" data-date="${date}"
       data-amount="${minus ? -amount : amount}" data-key="q-${scope}-${amount}">
-      ${minus ? '−' : ''}${formatValue(task, amount)}</button>`).join('');
+      ${minus ? '−' : ''}${formatQuickAmount(task, amount)}</button>`).join('');
   return `<div class="quick${minus ? ' is-minus' : ''}">${chips}</div>`;
 }
 

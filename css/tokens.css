@@ -63,12 +63,16 @@
   --inverse-text: #0a0a0b;
 
   --c-slate: #8c9dba;
-  --c-sage: #94ac90;
-  --c-sand: #c7ac83;
-  --c-rose: #c6969c;
-  --c-lavender: #a499c5;
+  --c-ocean: #6f9dc8;
   --c-teal: #7caca8;
+  --c-sage: #94ac90;
+  --c-moss: #a6aa76;
+  --c-sand: #c7ac83;
+  --c-ochre: #cfa15c;
   --c-clay: #c99478;
+  --c-rose: #c6969c;
+  --c-plum: #b48bab;
+  --c-lavender: #a499c5;
   --c-stone: #a6a59e;
 }
 
@@ -95,11 +99,15 @@
   --inverse-text: #f5f5f3;
 
   --c-slate: #5e7396;
-  --c-sage: #6a8966;
-  --c-sand: #a4834f;
-  --c-rose: #a96a73;
-  --c-lavender: #7c6fa7;
+  --c-ocean: #46739f;
   --c-teal: #4f8783;
+  --c-sage: #6a8966;
+  --c-moss: #767b42;
+  --c-sand: #a4834f;
+  --c-ochre: #a6782c;
   --c-clay: #a96b4d;
+  --c-rose: #a96a73;
+  --c-plum: #8a5d81;
+  --c-lavender: #7c6fa7;
   --c-stone: #7e7d76;
 }

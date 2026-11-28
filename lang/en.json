@@ -130,12 +130,16 @@
   },
   "colors": {
     "slate": "Slate",
-    "sage": "Sage",
-    "sand": "Sand",
-    "rose": "Rose",
-    "lavender": "Lavender",
+    "ocean": "Ocean",
     "teal": "Teal",
+    "sage": "Sage",
+    "moss": "Moss",
+    "sand": "Sand",
+    "ochre": "Ochre",
     "clay": "Clay",
+    "rose": "Rose",
+    "plum": "Plum",
+    "lavender": "Lavender",
     "stone": "Stone"
   },
   "pause": {
@@ -215,5 +219,9 @@
   "unit": {
     "one": "{amount} {unit}",
     "other": "{amount} {unit}s"
+  },
+  "durationShort": {
+    "h": "{h}h",
+    "m": "{m}m"
   }
 }
