@@ -1,6 +1,8 @@
-// Today: deadlines due soon, overall progress, the week dot matrix, reminders, today's tasks and the weekly review.
+// Today: deadlines due soon, a backup reminder, overall progress, the week dot matrix, reminders, today's tasks and the weekly review.
 import { getData, update } from '../store.js';
-import { addDays, eachDay, isActive, todayKey, weekId, weekStart, weekday } from '../schedule.js';
+import { addDays, eachDay, isActive, toKey, todayKey, weekId, weekStart, weekday } from '../schedule.js';
+import { needsBackup } from '../backup.js';
+import { daysUntil } from '../deadlines.js';
 import { dayLevel, percent, periodPercents, todayStatus, weeklyReview } from '../stats.js';
 import { formatDate, t, weekdayNames } from '../i18n.js';
 import { formatDuration, formatPercent, formatValue } from '../format.js';
@@ -25,6 +27,7 @@ export function renderDashboard() {
       </div>
     </header>
     ${dueSoonRuler(today)}
+    ${backupCard(today)}
     ${active.length ? `
       <div class="dash">
         <div class="dash-col">
@@ -88,6 +91,25 @@ function weekCard(active, logs, today) {
       <div class="matrix" aria-hidden="true">
         <div class="mx-row mx-head"><span></span>${head}</div>
         ${rows}
+      </div>
+    </section>`;
+}
+
+/** A quiet nudge when there has been no backup for a while; "Later" hides it for a week. */
+function backupCard(today) {
+  const { settings, tasks, deadlines } = getData();
+  const firstUse = [...tasks, ...deadlines].map((item) => item.createdAt).filter(Boolean).sort()[0] ?? null;
+  if (!needsBackup(settings, firstUse, today)) return '';
+  const text = settings.lastBackup
+    ? t('backupCard.since', { n: daysUntil(today, toKey(new Date(settings.lastBackup))) })
+    : t('backupCard.never');
+  return `
+    <section class="reminder backup-card" aria-label="${t('backupCard.title')}">
+      <span class="reminder-tick" aria-hidden="true"></span>
+      <p><strong>${t('backupCard.title')}</strong> <span class="muted">${text}</span></p>
+      <div class="backup-card-tools">
+        <button class="btn btn-small" data-action="backup-download">${t('backupCard.action')}</button>
+        <button class="icon-btn" data-action="backup-later" aria-label="${t('backupCard.later')}" title="${t('backupCard.later')}">${icon('close')}</button>
       </div>
     </section>`;
 }

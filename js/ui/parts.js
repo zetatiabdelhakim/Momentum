@@ -22,10 +22,16 @@ const ICONS = {
   plus: '<path d="M8 3v10M3 8h10"/>',
   check: '<path d="m3.5 8.5 3 3 6-7"/>',
   minus: '<path d="M4 8h8"/>',
+  select: '<rect x="2.5" y="2.5" width="11" height="11" rx="3"/><path d="m5.5 8.2 1.7 1.7 3.3-3.8"/>',
+  repeat: '<path d="M3 7.5V7a3 3 0 0 1 3-3h6.5M10.5 2 12.5 4l-2 2M13 8.5V9a3 3 0 0 1-3 3H3.5M5.5 14l-2-2 2-2"/>',
 };
 
 export const icon = (name) =>
   `<svg class="icon" viewBox="0 0 16 16" aria-hidden="true">${ICONS[name]}</svg>`;
+
+/** One option of a .segmented-radio group. */
+export const radio = (name, value, label, checked, disabled = false) => `
+  <label><input type="radio" name="${name}" value="${value}" ${checked ? 'checked' : ''} ${disabled ? 'disabled' : ''}><span>${label}</span></label>`;
 
 /** The 12 round colour swatches used by the task and deadline forms. */
 export const colorField = (selected) => `

@@ -48,8 +48,10 @@ function setDay(logs, day, value, note = '') {
 /* ---------- 1. Steady: a routine that mostly works ---------- */
 
 const deadline = (id, name, color, due, more = {}) => ({
-  id: `dl-${id}`, name, color, due, createdAt: ago(20), doneOn: null, dropped: false, ...more,
+  id: `dl-${id}`, name, color, due, createdAt: ago(20), doneOn: null, dropped: false,
+  note: '', repeat: null, repeatDay: null, spawned: null, ...more,
 });
+const monthly = (due) => ({ repeat: 'month', repeatDay: Number(due.slice(8)) });
 
 function steady() {
   const tasks = [
@@ -85,9 +87,9 @@ function steady() {
     setDay(logs.writing, day, i % 2 ? 0 : 24);
   });
   const deadlines = [
-    deadline('rent', 'Pay rent', 'ocean', today),
+    deadline('rent', 'Pay rent', 'ocean', today, monthly(today)),
     deadline('gift', 'Gift for Sara', 'lavender', addDays(today, 2)),
-    deadline('passport', 'Renew passport', 'stone', addDays(today, 9)),
+    deadline('passport', 'Renew passport', 'stone', addDays(today, 9), { note: 'Bring the old passport + 2 photos' }),
     deadline('dentist', 'Book dentist', 'sage', addDays(today, 1), { doneOn: ago(1) }),
   ];
   return { version: 1, tasks, logs, deadlines, dismissed: {} };
@@ -157,8 +159,8 @@ function catchUp() {
     // Late twice, five due today (so the ruler shows "+2"), one each of done early, done late, on the day, dropped.
     deadlines: [
       deadline('tax', 'Tax papers', 'clay', ago(1)),
-      deadline('visa', 'Visa photos', 'rose', ago(6)),
-      deadline('rent', 'Pay rent', 'ocean', today),
+      deadline('visa', 'Visa photos', 'rose', ago(6), { note: '2 photos, white background, 35 × 45 mm' }),
+      deadline('rent', 'Pay rent', 'ocean', today, monthly(today)),
       deadline('vet', 'Vet appointment', 'teal', today),
       deadline('return', 'Return parcel', 'sand', today),
       deadline('call', 'Call the bank', 'slate', today),
@@ -170,6 +172,10 @@ function catchUp() {
       deadline('form', 'School form', 'lavender', ago(4), { doneOn: ago(2) }),
       deadline('plants', 'Repot plants', 'teal', ago(3), { doneOn: ago(3) }),
       deadline('gym', 'Cancel old gym', 'clay', ago(5), { doneOn: ago(1), dropped: true }),
+      deadline('phone', 'Phone bill', 'ocean', addDays(today, 18), { ...monthly(addDays(today, 18)), createdAt: ago(60) }),
+      deadline('oldphone', 'Phone bill', 'ocean', ago(42), { doneOn: ago(43) }),
+      deadline('keys', 'Copy house keys', 'sand', ago(50), { doneOn: ago(48) }),
+      deadline('boiler', 'Boiler check', 'stone', ago(70), { doneOn: ago(72) }),
     ],
     dismissed: {},
   };

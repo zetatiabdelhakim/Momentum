@@ -1,14 +1,24 @@
-// Deadlines: one-shot tasks with a date. The tab, its sheets and form, and the "Due soon" ruler on Today.
-import { commit, getData } from '../store.js';
-import { addDays, todayKey, weekday } from '../schedule.js';
+// Deadlines: one-shot tasks with a date. The tab (lists, month card, select mode), its sheets and form,
+// and the "Due soon" ruler on Today.
+import { REPEATS, commit, getData } from '../store.js';
+import { addDays, addMonths, eachDay, monthEnd, monthStart, todayKey, weekday } from '../schedule.js';
 import {
-  daysUntil, deadlineStatus, finishDelta, groupDeadlines, isOpen, monogram, rulerSlots, slotTiles,
+  daysUntil, deadlineStatus, finishDelta, groupDeadlines, isOpen, monogram, monthMarks, nextDue, rulerSlots,
+  slotTiles, splitFinished,
 } from '../deadlines.js';
 import { formatDate, t, weekdayNames } from '../i18n.js';
-import { COLORS, colorField, esc, icon, taskVar } from './parts.js';
+import { COLORS, colorField, esc, icon, radio, taskVar } from './parts.js';
 import { closeSheet, confirmSheet, openSheet, sheetHeader } from './sheet.js';
+import {
+  endSelect, isLocked, isPicked, isSelecting, pickedIds, selectAttrs, selectBar, selectBox, selectButton, selectedGroup,
+  takeSelection,
+} from './select.js';
 
 const PICKS = [['today', 0], ['tomorrow', 1], ['plus3', 3], ['plus1w', 7]];
+const SCOPE = 'deadlines';
+
+let showOlder = false;
+let shownMonth = null;
 
 const find = (id) => getData().deadlines.find((d) => d.id === id);
 const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
@@ -16,8 +26,14 @@ const isDateKey = (value) => /^\d{4}-\d{2}-\d{2}$/.test(value ?? '');
 
 const dateShort = (key) => formatDate(key, { weekday: 'short', day: 'numeric', month: 'short' });
 const dateLong = (key) => formatDate(key, { weekday: 'long', day: 'numeric', month: 'long' });
+const dateTiny = (key) => formatDate(key, { day: 'numeric', month: 'short' });
+const repeatLabel = (deadline) => (deadline.repeat ? t(`deadlines.repeat.${deadline.repeat}`) : '');
 
-/** "+2d" when late, "Today", "−3d" ahead. */
+/** The named message for one item, the counted one for several. */
+const countMessage = (one, many, items, vars = {}) =>
+  (items.length === 1 ? t(one, { name: items[0].name, ...vars }) : t(many, { n: items.length, ...vars }));
+
+/** "2 days to go", "Today", "1 day late". */
 function shortCountdown(deadline, today) {
   const n = daysUntil(deadline.due, today);
   if (n === 0) return t('deadlines.today');
@@ -48,17 +64,41 @@ export function renderDeadlines() {
   const { deadlines } = getData();
   const { late, upcoming, finished } = groupDeadlines(deadlines, today);
   const [next, ...later] = upcoming;
+  const selecting = isSelecting(SCOPE);
 
   return `
     <header class="page-head page-head-split">
       <h1 class="page-title">${t('nav.deadlines')}</h1>
-      <button class="btn btn-primary" data-action="deadline-new">${icon('plus')}${t('deadlines.new')}</button>
+      <div class="head-tools">
+        ${deadlines.length ? selectButton(SCOPE) : ''}
+        ${selecting ? '' : `<button class="btn btn-primary" data-action="deadline-new">${icon('plus')}${t('deadlines.new')}</button>`}
+      </div>
     </header>
     ${deadlines.length ? `
-      ${next ? nextCard(next, today) : ''}
-      ${section('overdue', late, today)}
-      ${section('later', later, today)}
-      ${section('done', finished, today)}` : emptyState()}`;
+      <div class="dl-layout">
+        <div class="dl-col">
+          ${next ? nextCard(next, today) : ''}
+          ${openSection('overdue', late, today)}
+          ${openSection('later', later, today)}
+          ${doneSection(finished, today)}
+        </div>
+        <div class="dl-col dl-side">${monthCard(deadlines, today)}</div>
+      </div>
+      ${selecting ? selectBar(barActions()) : ''}` : emptyState()}`;
+}
+
+function barActions() {
+  if (selectedGroup() === 'done') {
+    return [
+      { action: 'deadlines-undone', label: t('select.notDone') },
+      { action: 'deadlines-delete', label: t('select.delete'), danger: true },
+    ];
+  }
+  return [
+    { action: 'deadlines-done', label: t('select.markDone') },
+    { action: 'deadlines-move', label: t('select.newDate') },
+    { action: 'deadlines-delete', label: t('select.delete'), danger: true },
+  ];
 }
 
 function emptyState() {
@@ -71,29 +111,62 @@ function emptyState() {
 }
 
 function nextCard(deadline, today) {
+  const selecting = isSelecting(SCOPE);
+  const attrs = selecting
+    ? selectAttrs(deadline.id, 'open', esc(deadline.name))
+    : `data-action="deadline-open" data-id="${deadline.id}"`;
+  const locked = isLocked(SCOPE, 'open');
   return `
-    <section class="card dl-next" style="${taskVar(deadline)}">
-      <button class="dl-next-main" data-action="deadline-open" data-id="${deadline.id}">
+    <section class="card dl-next${isPicked(deadline.id) ? ' is-picked' : ''}${locked ? ' is-locked' : ''}" style="${taskVar(deadline)}" ${locked ? 'inert' : ''}>
+      <button class="dl-next-main" ${attrs}>
+        ${selecting ? selectBox(deadline.id) : ''}
         <span class="dl-next-text">
           <span class="eyebrow">${t('deadlines.nextUp')}</span>
           <span class="dl-next-name">${esc(deadline.name)}</span>
-          <span class="muted small">${dateLong(deadline.due)}</span>
+          <span class="muted small">${dateLong(deadline.due)}${deadline.repeat ? ` · ${repeatLabel(deadline)}` : ''}</span>
         </span>
         <span class="hero hero-m dl-next-count" data-num="dl-next">${bigCountdown(daysUntil(deadline.due, today))}</span>
       </button>
     </section>`;
 }
 
-function section(name, list, today) {
+/** A section heading with an optional quiet tool on the right ("Move all", "Clear"). */
+const sectionHead = (name, tool = '') => `
+  <div class="section-head">
+    <h2 class="section-title">${t(`deadlines.${name}`)}</h2>
+    ${tool && !isSelecting(SCOPE) ? tool : ''}
+  </div>`;
+
+function openSection(name, list, today) {
   if (!list.length) return '';
+  const locked = isLocked(SCOPE, 'open');
+  const tool = name === 'overdue' && list.length > 1
+    ? `<button class="btn btn-quiet btn-small section-tool" data-action="deadline-move-late">${t('deadlines.moveAll')}</button>` : '';
   return `
-    <section class="list-section dl-section dl-${name}">
-      <h2 class="section-title">${t(`deadlines.${name}`)}</h2>
-      <ul class="list card">${list.map((d) => row(d, today)).join('')}</ul>
+    <section class="list-section dl-section dl-${name}${locked ? ' is-locked' : ''}" ${locked ? 'inert' : ''}>
+      ${sectionHead(name, tool)}
+      <ul class="list card">${list.map((d) => row(d, today, 'open')).join('')}</ul>
     </section>`;
 }
 
-function row(deadline, today) {
+function doneSection(finished, today) {
+  if (!finished.length) return '';
+  const { recent, older } = splitFinished(finished, today);
+  const shown = showOlder ? finished : recent;
+  const locked = isLocked(SCOPE, 'done');
+  const tool = `<button class="btn btn-quiet btn-small section-tool" data-action="deadline-clear">${t('deadlines.clear')}</button>`;
+  const toggle = older.length ? `
+    <button class="btn btn-quiet btn-small dl-older" data-action="deadline-older" aria-expanded="${showOlder}">
+      ${showOlder ? t('deadlines.hideOlder') : t('deadlines.showOlder', { n: older.length })}</button>` : '';
+  return `
+    <section class="list-section dl-section dl-done${locked ? ' is-locked' : ''}" ${locked ? 'inert' : ''}>
+      ${sectionHead('done', tool)}
+      ${shown.length ? `<ul class="list card">${shown.map((d) => row(d, today, 'done')).join('')}</ul>` : ''}
+      ${toggle}
+    </section>`;
+}
+
+function row(deadline, today, group) {
   const status = deadlineStatus(deadline, today);
   const finished = !isOpen(deadline);
   const sub = {
@@ -102,22 +175,87 @@ function row(deadline, today) {
   }[status]?.() ?? dateShort(deadline.due);
   const far = !finished && daysUntil(deadline.due, today) > 2;
   const mark = { done: icon('check'), dropped: icon('minus') }[status] ?? '';
+  const repeat = deadline.repeat && !finished
+    ? `<span class="dl-repeat" title="${repeatLabel(deadline)}">${icon('repeat')}${repeatLabel(deadline)}</span>` : '';
+  const text = `
+    <span class="row-bar" aria-hidden="true"></span>
+    <span class="row-text">
+      <span class="row-title">${esc(deadline.name)}</span>
+      <span class="muted small dl-sub">${sub}${repeat}</span>
+    </span>
+    <span class="dl-count num">${finished ? finishText(deadline) : shortCountdown(deadline, today)}</span>`;
 
+  if (isSelecting(SCOPE)) {
+    return `
+      <li class="dl-row is-${status}${far ? ' is-far' : ''}${isPicked(deadline.id) ? ' is-picked' : ''}" style="${taskVar(deadline)}">
+        <button class="row dl-open select-row" ${selectAttrs(deadline.id, group, esc(deadline.name))}>${selectBox(deadline.id)}${text}</button>
+      </li>`;
+  }
   return `
     <li class="dl-row is-${status}${far ? ' is-far' : ''}" style="${taskVar(deadline)}">
-      <button class="row dl-open" data-action="deadline-open" data-id="${deadline.id}">
-        <span class="row-bar" aria-hidden="true"></span>
-        <span class="row-text">
-          <span class="row-title">${esc(deadline.name)}</span>
-          <span class="muted small">${sub}</span>
-        </span>
-        <span class="dl-count num">${finished ? finishText(deadline) : shortCountdown(deadline, today)}</span>
-      </button>
+      <button class="row dl-open" data-action="deadline-open" data-id="${deadline.id}">${text}</button>
       <button class="dl-check" data-action="deadline-toggle" data-id="${deadline.id}" data-key="dl-check-${deadline.id}"
         aria-pressed="${finished}" aria-label="${t(finished ? 'deadlines.markNotDone' : 'deadlines.markDone')} · ${esc(deadline.name)}">
         <span class="dl-box">${mark}</span>
       </button>
     </li>`;
+}
+
+/* ---------- month card ---------- */
+
+function monthCard(deadlines, today) {
+  const current = monthStart(today);
+  const dues = deadlines.map((d) => monthStart(d.due)).sort();
+  const first = dues[0] < current ? dues[0] : current;
+  const last = dues.at(-1) > addMonths(current, 1) ? dues.at(-1) : addMonths(current, 1);
+  if (!shownMonth || shownMonth < first || shownMonth > last) shownMonth = current;
+  const month = shownMonth;
+
+  const marks = monthMarks(deadlines, month);
+  const heads = weekdayNames('narrow').map((name) => `<span class="cal-head" aria-hidden="true">${name}</span>`).join('');
+  const blanks = '<span class="cal-blank"></span>'.repeat(weekday(month) - 1);
+  const days = eachDay(month, monthEnd(month)).map((day) => monthDay(day, marks.get(day) ?? [], today)).join('');
+  const locked = isSelecting(SCOPE);
+
+  return `
+    <section class="card calendar dl-month${locked ? ' is-locked' : ''}" ${locked ? 'inert' : ''}>
+      <div class="card-head">
+        <h2 class="cal-title">${formatDate(month, { month: 'long', year: 'numeric' })}</h2>
+        <div class="cal-nav">
+          <button class="icon-btn" data-action="deadline-month" data-step="-1" data-key="dl-month-prev"
+            ${month <= first ? 'disabled' : ''} aria-label="${t('calendar.previous')}">${icon('back')}</button>
+          <button class="icon-btn" data-action="deadline-month" data-step="1" data-key="dl-month-next"
+            ${month >= last ? 'disabled' : ''} aria-label="${t('calendar.next')}">${icon('next')}</button>
+        </div>
+      </div>
+      <div class="cal-grid">${heads}${blanks}${days}</div>
+    </section>`;
+}
+
+function monthDay(day, items, today) {
+  const label = `${dateLong(day)}${items.length ? `, ${t('deadlines.dayCount', { n: items.length })}` : ''}`;
+  const shown = items.slice(0, items.length > 3 ? 2 : 3);
+  const marks = shown.map((d) => `<i class="${isOpen(d) ? '' : 'is-finished'}" style="${taskVar(d)}"></i>`).join('')
+    + (items.length > 3 ? `<i class="is-more">+${items.length - 2}</i>` : '');
+  const late = items.some((d) => isOpen(d) && d.due < today);
+  const classes = ['cal-day', 'dl-day', day === today ? 'is-today' : '', day < today ? 'is-past' : '', late ? 'is-late' : ''].join(' ');
+  return `
+    <button class="${classes}" data-action="deadline-day" data-date="${day}" data-key="dl-day-${day}"
+      ${items.length ? '' : 'disabled'} aria-label="${esc(label)}">
+      <span class="cal-num num">${Number(day.slice(8))}</span>
+      ${items.length ? `<span class="dl-marks" aria-hidden="true">${marks}</span>` : ''}
+    </button>`;
+}
+
+function daySheet(day) {
+  const today = todayKey();
+  const items = [...monthMarks(getData().deadlines, day).get(day) ?? []];
+  if (!items.length) return '';
+  return `
+    ${sheetHeader(dateLong(day), t('deadlines.dayCount', { n: items.length }))}
+    <div class="sheet-body" data-live="day">
+      <ul class="list card dl-day-list">${items.map((d) => row(d, today, isOpen(d) ? 'open' : 'done')).join('')}</ul>
+    </div>`;
 }
 
 /* ---------- sheet ---------- */
@@ -146,9 +284,10 @@ function deadlineSheet(id) {
     late: `${button('deadline-done', t('deadlines.markDone'), 'btn-primary is-wide')}
       ${button('deadline-move', t('deadlines.newDate'))}${button('deadline-drop', t('deadlines.drop'))}`,
   }[status] ?? button('deadline-undone', t('deadlines.markNotDone'), 'is-wide');
+  const subtitle = `${t('deadlines.due', { date: dateLong(deadline.due) })}${deadline.repeat ? ` · ${repeatLabel(deadline)}` : ''}`;
 
   return `
-    ${sheetHeader(esc(deadline.name), t('deadlines.due', { date: dateLong(deadline.due) }))}
+    ${sheetHeader(esc(deadline.name), subtitle)}
     <div class="sheet-body" data-live="deadline">
       <div class="dl-sheet-top is-${status}" style="${taskVar(deadline)}">
         <span class="detail-bar" aria-hidden="true"></span>
@@ -157,6 +296,7 @@ function deadlineSheet(id) {
           ${caption ? `<p class="muted small">${caption}</p>` : ''}
         </div>
       </div>
+      ${deadline.note ? `<p class="dl-note">${esc(deadline.note)}</p>` : ''}
       <div class="dl-sheet-actions">${main}</div>
       <div class="dl-sheet-links">
         ${button('deadline-edit', t('deadlines.edit'), 'btn-quiet btn-small')}
@@ -172,13 +312,17 @@ const pickChips = (picks) => `
         ${t(`deadlines.pick.${name}`)}</button>`).join('')}
   </div>`;
 
-function moveSheet(id) {
-  const deadline = find(id);
-  if (!deadline) return '';
+/** New date for one deadline or several (select mode, "Move all"). */
+function moveSheet(ids) {
+  const items = ids.map(find).filter(Boolean);
+  if (!items.length) return '';
   const today = todayKey();
+  const title = items.length === 1
+    ? t('deadlines.moveTitle', { name: esc(items[0].name) })
+    : t('deadlines.moveTitleMany', { n: items.length });
   return `
-    <form data-form="deadline-move" data-id="${id}" novalidate>
-      ${sheetHeader(t('deadlines.moveTitle', { name: esc(deadline.name) }))}
+    <form data-form="deadline-move" data-ids="${items.map((d) => d.id).join(',')}" novalidate>
+      ${sheetHeader(title)}
       <div class="sheet-body">
         <div class="field">
           ${pickChips(PICKS.slice(1))}
@@ -199,7 +343,7 @@ function deadlineForm(id) {
   const deadline = id ? find(id) : null;
   if (id && !deadline) return '';
   const value = deadline ?? {
-    name: '', color: COLORS[(getData().deadlines.length + 7) % COLORS.length], due: addDays(todayKey(), 1),
+    name: '', color: COLORS[(getData().deadlines.length + 7) % COLORS.length], due: addDays(todayKey(), 1), note: '', repeat: null,
   };
   return `
     <form class="deadline-form" data-form="deadline" data-id="${id ?? ''}" novalidate>
@@ -215,6 +359,17 @@ function deadlineForm(id) {
           ${pickChips(PICKS)}
           <input type="date" name="due" value="${value.due}" aria-labelledby="dl-date-label">
         </div>
+        <fieldset class="field">
+          <legend class="field-label">${t('deadlines.repeats')}</legend>
+          <div class="segmented segmented-radio dl-repeats">
+            ${radio('repeat', 'none', t('deadlines.repeat.none'), !value.repeat)}
+            ${REPEATS.map((r) => radio('repeat', r, t(`deadlines.repeat.${r}`), value.repeat === r)).join('')}
+          </div>
+        </fieldset>
+        <label class="field">
+          <span class="field-label">${t('deadlines.note')}</span>
+          <textarea name="note" rows="2" maxlength="140" placeholder="${t('deadlines.notePlaceholder')}">${esc(value.note ?? '')}</textarea>
+        </label>
         <p class="form-error" role="alert"></p>
       </div>
       <footer class="sheet-actions">
@@ -226,7 +381,12 @@ function deadlineForm(id) {
 
 function saveDeadline(form) {
   const f = new FormData(form);
-  const fields = { name: f.get('name').trim(), color: f.get('color'), due: f.get('due') };
+  const repeat = REPEATS.includes(f.get('repeat')) ? f.get('repeat') : null;
+  const due = f.get('due');
+  const fields = {
+    name: f.get('name').trim(), color: f.get('color'), due, note: (f.get('note') ?? '').trim(), repeat,
+    repeatDay: repeat && repeat !== 'week' && isDateKey(due) ? Number(due.slice(8)) : null,
+  };
   const error = !fields.name ? t('deadlines.errorName') : !isDateKey(fields.due) ? t('deadlines.errorDate') : '';
   if (error) {
     form.querySelector('.form-error').textContent = error;
@@ -236,7 +396,7 @@ function saveDeadline(form) {
   closeSheet();
   commit(t(id ? 'toast.deadlineUpdated' : 'toast.deadlineCreated', { name: fields.name }), (state) => {
     if (id) Object.assign(state.deadlines.find((d) => d.id === id), fields);
-    else state.deadlines.push({ id: newId(), ...fields, createdAt: todayKey(), doneOn: null, dropped: false });
+    else state.deadlines.push({ id: newId(), ...fields, createdAt: todayKey(), doneOn: null, dropped: false, spawned: null });
   });
 }
 
@@ -246,9 +406,14 @@ function saveMove(form) {
     form.querySelector('.form-error').textContent = t('deadlines.errorDate');
     return;
   }
+  const items = form.dataset.ids.split(',').map(find).filter(Boolean);
   closeSheet();
-  setDeadline(form.dataset.id, 'toast.deadlineMoved', (d) => Object.assign(d, { due, doneOn: null, dropped: false }),
-    { date: formatDate(due, { day: 'numeric', month: 'short' }) });
+  endSelect();
+  if (!items.length) return;
+  const ids = items.map((d) => d.id);
+  commit(countMessage('toast.deadlineMoved', 'toast.deadlinesMoved', items, { date: dateTiny(due) }), (state) => {
+    state.deadlines.filter((d) => ids.includes(d.id)).forEach((d) => reopen(state, d, due));
+  });
 }
 
 /* ---------- Today: "Due soon" ruler ---------- */
@@ -281,47 +446,136 @@ export function dueSoonRuler(today) {
     </section>`;
 }
 
-/* ---------- actions ---------- */
+/* ---------- changes (always inside commit) ---------- */
 
-function setDeadline(id, message, change, vars = {}) {
-  const deadline = find(id);
-  if (!deadline) return;
-  commit(t(message, { name: deadline.name, ...vars }), (state) => change(state.deadlines.find((d) => d.id === id)));
+/** Done or dropped. A repeating deadline creates its next one, once. */
+function finish(state, deadline, dropped = false) {
+  const today = todayKey();
+  deadline.doneOn = today;
+  deadline.dropped = dropped;
+  if (!deadline.repeat || deadline.spawned) return null;
+  const next = {
+    id: newId(), name: deadline.name, color: deadline.color, note: deadline.note ?? '',
+    repeat: deadline.repeat, repeatDay: deadline.repeatDay,
+    due: nextDue(deadline.due, deadline.repeat, deadline.repeatDay || undefined),
+    createdAt: today, doneOn: null, dropped: false, spawned: null,
+  };
+  state.deadlines.push(next);
+  deadline.spawned = next.id;
+  return next;
 }
 
-const markDone = (id) => setDeadline(id, 'toast.deadlineDone', (d) => { d.doneOn = todayKey(); d.dropped = false; });
-const markNotDone = (id) => setDeadline(id, 'toast.deadlineUndone', (d) => { d.doneOn = null; d.dropped = false; });
+/** Back on the list (optionally with a new date). The next one it created goes away if it is still open. */
+function reopen(state, deadline, due = deadline.due) {
+  const wasFinished = !isOpen(deadline);
+  Object.assign(deadline, { due, doneOn: null, dropped: false });
+  if (!wasFinished || !deadline.spawned) return;
+  const next = state.deadlines.find((d) => d.id === deadline.spawned);
+  if (next && isOpen(next)) state.deadlines.splice(state.deadlines.indexOf(next), 1);
+  deadline.spawned = null;
+}
+
+function markDone(id) {
+  const deadline = find(id);
+  if (!deadline) return;
+  const due = deadline.repeat && !deadline.spawned ? nextDue(deadline.due, deadline.repeat, deadline.repeatDay || undefined) : null;
+  const message = due
+    ? t('toast.deadlineDoneNext', { name: deadline.name, date: dateTiny(due) })
+    : t('toast.deadlineDone', { name: deadline.name });
+  commit(message, (state) => finish(state, state.deadlines.find((d) => d.id === id)));
+}
+
+function markNotDone(id) {
+  const deadline = find(id);
+  if (!deadline) return;
+  commit(t('toast.deadlineUndone', { name: deadline.name }), (state) => reopen(state, state.deadlines.find((d) => d.id === id)));
+}
+
+function deleteDeadlines(items) {
+  const ids = items.map((d) => d.id);
+  const one = items.length === 1;
+  confirmSheet({
+    title: one ? t('deadlines.deleteTitle', { name: items[0].name }) : t('deadlines.deleteManyTitle', { n: items.length }),
+    body: t(one ? 'deadlines.deleteBody' : 'deadlines.deleteManyBody'),
+    confirmLabel: t('deadlines.delete'),
+    danger: true,
+    onConfirm: () => {
+      endSelect();
+      commit(countMessage('toast.deadlineDeleted', 'toast.deadlinesDeleted', items), (state) => {
+        state.deadlines = state.deadlines.filter((d) => !ids.includes(d.id));
+      });
+    },
+  });
+}
+
+/** The picked deadlines (select mode ends). */
+const picked = () => takeSelection(getData().deadlines).map(find);
+
+/* ---------- actions ---------- */
 
 export const deadlineActions = {
   'deadline-new': () => openSheet(() => deadlineForm(null)),
   'deadline-open': (el) => openSheet(() => deadlineSheet(el.dataset.id)),
   'deadline-edit': (el) => openSheet(() => deadlineForm(el.dataset.id)),
-  'deadline-move': (el) => openSheet(() => moveSheet(el.dataset.id)),
+  'deadline-move': (el) => openSheet(() => moveSheet([el.dataset.id])),
   'deadline-toggle': (el) => (isOpen(find(el.dataset.id)) ? markDone : markNotDone)(el.dataset.id),
   'deadline-done': (el) => { closeSheet(); markDone(el.dataset.id); },
   'deadline-undone': (el) => { closeSheet(); markNotDone(el.dataset.id); },
   'deadline-drop': (el) => {
     closeSheet();
-    setDeadline(el.dataset.id, 'toast.deadlineDropped', (d) => { d.dropped = true; d.doneOn = todayKey(); });
-  },
-  'deadline-delete': (el) => {
     const deadline = find(el.dataset.id);
-    confirmSheet({
-      title: t('deadlines.deleteTitle', { name: deadline.name }),
-      body: t('deadlines.deleteBody'),
-      confirmLabel: t('deadlines.delete'),
-      danger: true,
-      onConfirm: () => commit(t('toast.deadlineDeleted', { name: deadline.name }), (state) => {
-        state.deadlines = state.deadlines.filter((d) => d.id !== deadline.id);
-      }),
-    });
+    commit(t('toast.deadlineDropped', { name: deadline.name }), (state) => finish(state, state.deadlines.find((d) => d.id === deadline.id), true));
   },
+  'deadline-delete': (el) => deleteDeadlines([find(el.dataset.id)]),
   /** A quick date chip fills the date field next to it; nothing is saved until the form is. */
   'deadline-pick': (el) => {
     const field = el.closest('.field');
     field.querySelector('input[type="date"]').value = addDays(todayKey(), Number(el.dataset.days));
     field.querySelectorAll('[data-action="deadline-pick"]').forEach((chip) => chip.setAttribute('aria-pressed', chip === el));
   },
+  'deadline-older': () => { showOlder = !showOlder; return true; },
+  'deadline-month': (el) => { shownMonth = addMonths(shownMonth, Number(el.dataset.step)); return true; },
+  'deadline-day': (el) => {
+    const items = monthMarks(getData().deadlines, el.dataset.date).get(el.dataset.date) ?? [];
+    if (items.length === 1) openSheet(() => deadlineSheet(items[0].id));
+    else openSheet(() => daySheet(el.dataset.date));
+  },
+  'deadline-move-late': () => {
+    const { late } = groupDeadlines(getData().deadlines, todayKey());
+    openSheet(() => moveSheet(late.map((d) => d.id)));
+  },
+  'deadline-clear': () => {
+    const finished = getData().deadlines.filter((d) => !isOpen(d));
+    confirmSheet({
+      title: t('deadlines.clearTitle'),
+      body: t('deadlines.clearBody', { n: finished.length }),
+      confirmLabel: t('deadlines.clear'),
+      danger: true,
+      onConfirm: () => commit(t('toast.deadlinesCleared', { n: finished.length }), (state) => {
+        state.deadlines = state.deadlines.filter(isOpen);
+      }),
+    });
+  },
+
+  /* select mode */
+  'deadlines-done': () => {
+    const items = picked();
+    commit(countMessage('toast.deadlineDone', 'toast.deadlinesDone', items), (state) => {
+      items.forEach(({ id }) => finish(state, state.deadlines.find((d) => d.id === id)));
+    });
+  },
+  'deadlines-undone': () => {
+    const items = picked();
+    commit(countMessage('toast.deadlineUndone', 'toast.deadlinesUndone', items), (state) => {
+      items.forEach(({ id }) => reopen(state, state.deadlines.find((d) => d.id === id)));
+    });
+  },
+  // These two keep select mode on until the sheet is confirmed, so cancelling keeps the picks.
+  'deadlines-move': () => {
+    const ids = pickedIds(getData().deadlines);
+    openSheet(() => moveSheet(ids));
+  },
+  'deadlines-delete': () => deleteDeadlines(pickedIds(getData().deadlines).map(find)),
 };
 
 export const deadlineForms = { deadline: saveDeadline, 'deadline-move': saveMove };

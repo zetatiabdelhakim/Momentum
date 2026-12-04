@@ -429,3 +429,129 @@ label.setting-row { cursor: pointer; }
 .dl-sheet-links { display: flex; justify-content: space-between; margin: calc(-1 * var(--s-2)) calc(-1 * var(--s-3)) 0; }
 .dl-picks { display: grid; grid-template-columns: repeat(var(--picks), minmax(0, 1fr)); gap: 6px; }
 .dl-picks .chip[aria-pressed="true"] { background: var(--inverse-bg); color: var(--inverse-text); border-color: transparent; }
+
+/* ---------- page header tools ---------- */
+
+.head-tools { display: flex; align-items: center; gap: var(--s-2); }
+
+/* ---------- select mode (Deadlines and Tasks tabs) ---------- */
+
+.select-start { color: var(--text-2); }
+.select-start .icon { width: 18px; height: 18px; }
+.select-row { width: 100%; text-align: left; }
+.select-row:hover { background: var(--press); }
+.select-box {
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  flex: none;
+  border-radius: 7px;
+  border: 1.5px solid var(--line-strong);
+  color: var(--inverse-text);
+  transition: background-color var(--t-fast), border-color var(--t-fast);
+}
+.select-enter .select-box { animation: select-in var(--t-mid) var(--ease-out); }
+.select-box .icon { width: 14px; height: 14px; stroke-width: 2; }
+.is-picked .select-box { background: var(--inverse-bg); border-color: transparent; }
+.is-picked > .row, .is-picked .dl-next-main { background: var(--press); }
+.dl-next.is-picked { border-color: var(--line-strong); }
+.dl-next-main .select-box { align-self: flex-start; }
+.is-locked { opacity: 0.38; transition: opacity var(--t-mid) var(--ease); }
+@keyframes select-in { from { opacity: 0; transform: scale(0.6); } to { opacity: 1; transform: none; } }
+
+/* The tab bar steps aside and the select bar takes its place. */
+.tabbar { transition: transform var(--t-mid) var(--ease-out); }
+.is-selecting .tabbar { transform: translateY(100%); }
+.select-bar {
+  position: fixed;
+  z-index: 11;
+  inset: auto 0 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s-2);
+  min-height: calc(var(--tabbar) + env(safe-area-inset-bottom));
+  padding: 0 var(--s-4) env(safe-area-inset-bottom);
+  background: color-mix(in srgb, var(--bg) 82%, transparent);
+  backdrop-filter: saturate(1.4) blur(20px);
+  -webkit-backdrop-filter: saturate(1.4) blur(20px);
+  border-top: 1px solid var(--line);
+}
+.select-enter .select-bar { animation: bar-in var(--t-mid) var(--ease-out); }
+.select-count { min-width: 0; overflow: hidden; font-size: var(--fs-s); font-weight: 500; color: var(--text-2); text-overflow: ellipsis; white-space: nowrap; }
+.select-actions { display: flex; gap: 6px; flex: none; }
+.select-actions .btn { padding: 0 10px; }
+@keyframes bar-in { from { transform: translateY(100%); } to { transform: none; } }
+
+@media (min-width: 1024px) {
+  .select-bar {
+    inset: auto auto var(--s-6) calc(50% + var(--sidebar) / 2);
+    translate: -50% 0;
+    min-height: 0;
+    min-width: 360px;
+    padding: 6px 6px 6px var(--s-4);
+    border: 1px solid var(--line-strong);
+    border-radius: var(--r-l);
+    background: var(--surface-3);
+    box-shadow: var(--shadow);
+  }
+  .select-enter .select-bar { animation-name: rise; }
+  .is-selecting .toast { bottom: calc(var(--s-6) + 68px); }
+}
+
+/* ---------- deadlines: round 2 ---------- */
+
+/* Phones: one column (Next up, Overdue, month, Coming up, Done). Desktop: lists left, month right. */
+.dl-layout { display: flex; flex-direction: column; gap: var(--s-5); }
+.dl-col { display: contents; }
+.dl-next { order: 1; }
+.dl-overdue { order: 2; }
+.dl-month { order: 3; }
+.dl-later { order: 4; }
+.dl-done { order: 5; }
+@media (min-width: 1024px) {
+  .dl-layout { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 0.82fr); gap: var(--s-5); align-items: start; }
+  .dl-col { display: flex; flex-direction: column; gap: var(--s-5); }
+  .dl-side { position: sticky; top: var(--s-7); }
+}
+
+.section-head { display: flex; align-items: center; justify-content: space-between; gap: var(--s-3); margin: 0 0 var(--s-3) var(--s-1); }
+.section-head .section-title { margin: 0; }
+.dl-overdue .section-head .section-title { color: var(--warn); }
+.section-tool { min-height: 32px; margin: -6px calc(-1 * var(--s-2)) -6px 0; padding: 0 var(--s-2); color: var(--text-2); }
+.section-tool:hover { color: var(--text); background: var(--press); }
+.dl-older { justify-self: center; margin-top: var(--s-2); color: var(--text-2); }
+
+.dl-sub { display: flex; align-items: center; gap: 6px; min-width: 0; overflow: hidden; white-space: nowrap; }
+.dl-repeat { display: inline-flex; align-items: center; gap: 4px; }
+.dl-repeat::before { content: "·"; margin-right: 2px; }
+.dl-repeat .icon { width: 12px; height: 12px; }
+
+.dl-note {
+  padding: var(--s-3) var(--s-4);
+  border-radius: var(--r-m);
+  background: var(--surface-2);
+  border: 1px solid var(--line);
+  color: var(--text-2);
+  font-size: var(--fs-s);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+/* month card: a small square per deadline on its day */
+.dl-month .cal-grid { gap: 2px; }
+.dl-day { min-height: 48px; gap: 7px; }
+.dl-day.is-past .cal-num { opacity: 0.5; }
+.dl-day.is-late .cal-num { color: var(--warn); opacity: 1; }
+.dl-marks { display: flex; align-items: center; gap: 3px; height: 7px; }
+.dl-marks i { width: 7px; height: 7px; border-radius: 2px; background: var(--task); }
+.dl-marks i.is-finished { opacity: 0.35; }
+.dl-marks i.is-more { width: auto; height: auto; background: none; color: var(--text-3); font: 600 9px / 1 var(--font); font-style: normal; }
+@media (min-width: 768px) { .dl-day { min-height: 56px; } }
+.dl-day-list { margin: 0; }
+
+/* ---------- Today: backup reminder ---------- */
+
+.backup-card { --task: var(--text-3); max-width: 440px; }
+.backup-card-tools { display: flex; align-items: center; gap: 2px; }

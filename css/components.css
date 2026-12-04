@@ -175,7 +175,8 @@
 
 /* ---------- form fields ---------- */
 
-.field { display: grid; gap: var(--s-2); }
+/* minmax(0, 1fr): a wide child (iOS date field) can't push the column past the screen. */
+.field { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s-2); }
 .field-label { font-size: var(--fs-s); font-weight: 500; color: var(--text-2); padding: 0; }
 .hint { font-size: var(--fs-s); color: var(--text-3); }
 
@@ -194,6 +195,16 @@ textarea {
   transition: border-color var(--t-fast), background-color var(--t-fast);
 }
 textarea { resize: vertical; line-height: 1.4; }
+/* iOS Safari gives date fields a fixed native width that ignores width: 100%; drop the native look so it fits. */
+input[type="date"] {
+  -webkit-appearance: none;
+  appearance: none;
+  display: block;
+  min-width: 0;
+  max-width: 100%;
+  text-align: left;
+}
+input[type="date"]::-webkit-date-and-time-value { text-align: left; margin: 0; }
 input:focus-visible, select:focus-visible, textarea:focus-visible {
   outline: none;
   border-color: var(--text-2);

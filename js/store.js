@@ -7,12 +7,21 @@ export const SCHEMA_VERSION = 1;
 
 const freshState = () => ({
   version: SCHEMA_VERSION,
-  settings: { theme: 'dark', lang: 'en', remindersEnabled: true, lastBackup: null },
+  settings: { theme: 'dark', lang: 'en', remindersEnabled: true, lastBackup: null, backupSnoozed: null },
   tasks: [],
   logs: {},
   deadlines: [],
   dismissed: {},
   timer: null,
+});
+
+export const REPEATS = ['week', 'month', 'year'];
+
+/** Fills in the fields older deadlines (and older backups) don't have. */
+export const normalizeDeadline = (d) => ({
+  color: 'slate', createdAt: d.due, note: '', repeatDay: null, spawned: null,
+  ...d,
+  doneOn: d.doneOn ?? null, dropped: Boolean(d.dropped), repeat: d.repeat ?? null,
 });
 
 let data = load();
@@ -23,6 +32,7 @@ function load() {
     const saved = JSON.parse(localStorage.getItem(STORAGE_KEY));
     if (!saved) return freshState();
     const state = { ...freshState(), ...saved, settings: { ...freshState().settings, ...saved.settings } };
+    state.deadlines = state.deadlines.map(normalizeDeadline);
     return dropOldDismissals(state);
   } catch {
     return freshState();
@@ -97,7 +107,8 @@ function isValidTask(task) {
 }
 
 const isValidDeadline = (d) => d && typeof d.id === 'string' && typeof d.name === 'string' && isDateKey(d.due)
-  && (d.doneOn == null || isDateKey(d.doneOn));
+  && (d.doneOn == null || isDateKey(d.doneOn))
+  && (d.repeat == null || REPEATS.includes(d.repeat)) && (d.note == null || typeof d.note === 'string');
 
 /** Returns { state, summary } for a valid backup, or null. */
 export function parseBackup(text) {
@@ -118,7 +129,7 @@ export function parseBackup(text) {
     settings: { ...data.settings, ...backup.settings }, // a file without settings keeps the current ones
     tasks: backup.tasks,
     logs: backup.logs,
-    deadlines: deadlines.map((d) => ({ color: 'slate', createdAt: d.due, ...d, doneOn: d.doneOn ?? null, dropped: Boolean(d.dropped) })),
+    deadlines: deadlines.map(normalizeDeadline),
     dismissed: backup.dismissed ?? {},
   };
   return { state, summary: { tasks: backup.tasks.length, deadlines: deadlines.length, from: dates[0], to: dates.at(-1) } };

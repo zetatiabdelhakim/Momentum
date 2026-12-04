@@ -2,7 +2,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  daysUntil, deadlineStatus, finishDelta, groupDeadlines, monogram, rulerSlots, slotTiles,
+  daysUntil, deadlineStatus, finishDelta, groupDeadlines, monogram, monthMarks, nextDue, rulerSlots, slotTiles,
+  splitFinished,
 } from '../js/deadlines.js';
 
 const TODAY = '2026-12-04';
@@ -63,4 +64,32 @@ test('monogram: first two letters, upper case', () => {
   assert.equal(monogram('é-mail'), 'ÉM');
   assert.equal(monogram('  3D print'), '3D');
   assert.equal(monogram('A'), 'A');
+});
+
+test('next due: weekly, monthly keeps its day, yearly on 29 Feb', () => {
+  assert.equal(nextDue('2026-12-04', 'week'), '2026-12-11');
+  assert.equal(nextDue('2027-01-31', 'month', 31), '2027-02-28');
+  assert.equal(nextDue('2027-02-28', 'month', 31), '2027-03-31');
+  assert.equal(nextDue('2026-12-15', 'month', 15), '2027-01-15');
+  assert.equal(nextDue('2028-02-29', 'year', 29), '2029-02-28');
+  assert.equal(nextDue('2029-02-28', 'year', 29), '2030-02-28');
+  assert.equal(nextDue('2026-03-10', 'year'), '2027-03-10');
+});
+
+test('finished split: the last 30 days, then older', () => {
+  const list = [
+    dl('fresh', '2026-12-01', { doneOn: '2026-12-03' }),
+    dl('edge', '2026-11-04', { doneOn: '2026-11-04' }),
+    dl('old', '2026-11-01', { doneOn: '2026-11-03' }),
+  ];
+  const { recent, older } = splitFinished(list, TODAY);
+  assert.deepEqual(recent.map((d) => d.id), ['fresh', 'edge']);
+  assert.deepEqual(older.map((d) => d.id), ['old']);
+});
+
+test('month marks: grouped by due day, only that month', () => {
+  const list = [dl('a', '2026-12-04'), dl('b', '2026-12-04'), dl('c', '2026-12-20'), dl('d', '2027-01-02')];
+  const marks = monthMarks(list, '2026-12-01');
+  assert.deepEqual([...marks.keys()], ['2026-12-04', '2026-12-20']);
+  assert.deepEqual(marks.get('2026-12-04').map((d) => d.id), ['a', 'b']);
 });

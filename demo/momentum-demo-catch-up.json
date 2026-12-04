@@ -1864,7 +1864,11 @@
       "due": "2026-12-03",
       "createdAt": "2026-11-14",
       "doneOn": null,
-      "dropped": false
+      "dropped": false,
+      "note": "",
+      "repeat": null,
+      "repeatDay": null,
+      "spawned": null
     },
     {
       "id": "dl-visa",
@@ -1873,7 +1877,11 @@
       "due": "2026-11-28",
       "createdAt": "2026-11-14",
       "doneOn": null,
-      "dropped": false
+      "dropped": false,
+      "note": "2 photos, white background, 35 × 45 mm",
+      "repeat": null,
+      "repeatDay": null,
+      "spawned": null
     },
     {
       "id": "dl-rent",
@@ -1882,7 +1890,11 @@
       "due": "2026-12-04",
       "createdAt": "2026-11-14",
       "doneOn": null,
-      "dropped": false
+      "dropped": false,
+      "note": "",
+      "repeat": "month",
+      "repeatDay": 4,
+      "spawned": null
     },
     {
       "id": "dl-vet",
@@ -1891,7 +1903,11 @@
       "due": "2026-12-04",
       "createdAt": "2026-11-14",
       "doneOn": null,
-      "dropped": false
+      "dropped": false,
+      "note": "",
+      "repeat": null,
+      "repeatDay": null,
+      "spawned": null
     },
     {
       "id": "dl-return",
@@ -1900,7 +1916,11 @@
       "due": "2026-12-04",
       "createdAt": "2026-11-14",
       "doneOn": null,
-      "dropped": false
+      "dropped": false,
+      "note": "",
+      "repeat": null,
+      "repeatDay": null,
+      "spawned": null
     },
     {
       "id": "dl-call",
@@ -1909,7 +1929,11 @@
       "due": "2026-12-04",
       "createdAt": "2026-11-14",
       "doneOn": null,
-      "dropped": false
+      "dropped": false,
+      "note": "",
+      "repeat": null,
+      "repeatDay": null,
+      "spawned": null
     },
     {
       "id": "dl-mom",
@@ -1918,7 +1942,11 @@
       "due": "2026-12-04",
       "createdAt": "2026-11-14",
       "doneOn": null,
-      "dropped": false
+      "dropped": false,
+      "note": "",
+      "repeat": null,
+      "repeatDay": null,
+      "spawned": null
     },
     {
       "id": "dl-car",
@@ -1927,7 +1955,11 @@
       "due": "2026-12-05",
       "createdAt": "2026-11-14",
       "doneOn": null,
-      "dropped": false
+      "dropped": false,
+      "note": "",
+      "repeat": null,
+      "repeatDay": null,
+      "spawned": null
     },
     {
       "id": "dl-cv",
@@ -1936,7 +1968,11 @@
       "due": "2026-12-06",
       "createdAt": "2026-11-14",
       "doneOn": null,
-      "dropped": false
+      "dropped": false,
+      "note": "",
+      "repeat": null,
+      "repeatDay": null,
+      "spawned": null
     },
     {
       "id": "dl-flat",
@@ -1945,7 +1981,11 @@
       "due": "2026-12-16",
       "createdAt": "2026-11-14",
       "doneOn": null,
-      "dropped": false
+      "dropped": false,
+      "note": "",
+      "repeat": null,
+      "repeatDay": null,
+      "spawned": null
     },
     {
       "id": "dl-dentist",
@@ -1954,7 +1994,11 @@
       "due": "2026-12-06",
       "createdAt": "2026-11-14",
       "doneOn": "2026-12-02",
-      "dropped": false
+      "dropped": false,
+      "note": "",
+      "repeat": null,
+      "repeatDay": null,
+      "spawned": null
     },
     {
       "id": "dl-form",
@@ -1963,7 +2007,11 @@
       "due": "2026-11-30",
       "createdAt": "2026-11-14",
       "doneOn": "2026-12-02",
-      "dropped": false
+      "dropped": false,
+      "note": "",
+      "repeat": null,
+      "repeatDay": null,
+      "spawned": null
     },
     {
       "id": "dl-plants",
@@ -1972,7 +2020,11 @@
       "due": "2026-12-01",
       "createdAt": "2026-11-14",
       "doneOn": "2026-12-01",
-      "dropped": false
+      "dropped": false,
+      "note": "",
+      "repeat": null,
+      "repeatDay": null,
+      "spawned": null
     },
     {
       "id": "dl-gym",
@@ -1981,9 +2033,65 @@
       "due": "2026-11-29",
       "createdAt": "2026-11-14",
       "doneOn": "2026-12-03",
-      "dropped": true
+      "dropped": true,
+      "note": "",
+      "repeat": null,
+      "repeatDay": null,
+      "spawned": null
+    },
+    {
+      "id": "dl-phone",
+      "name": "Phone bill",
+      "color": "ocean",
+      "due": "2026-12-22",
+      "createdAt": "2026-10-05",
+      "doneOn": null,
+      "dropped": false,
+      "note": "",
+      "repeat": "month",
+      "repeatDay": 22,
+      "spawned": null
+    },
+    {
+      "id": "dl-oldphone",
+      "name": "Phone bill",
+      "color": "ocean",
+      "due": "2026-10-23",
+      "createdAt": "2026-11-14",
+      "doneOn": "2026-10-22",
+      "dropped": false,
+      "note": "",
+      "repeat": null,
+      "repeatDay": null,
+      "spawned": null
+    },
+    {
+      "id": "dl-keys",
+      "name": "Copy house keys",
+      "color": "sand",
+      "due": "2026-10-15",
+      "createdAt": "2026-11-14",
+      "doneOn": "2026-10-17",
+      "dropped": false,
+      "note": "",
+      "repeat": null,
+      "repeatDay": null,
+      "spawned": null
+    },
+    {
+      "id": "dl-boiler",
+      "name": "Boiler check",
+      "color": "stone",
+      "due": "2026-09-25",
+      "createdAt": "2026-11-14",
+      "doneOn": "2026-09-23",
+      "dropped": false,
+      "note": "",
+      "repeat": null,
+      "repeatDay": null,
+      "spawned": null
     }
   ],
   "dismissed": {},
-  "exportedAt": "2026-12-04T11:28:33.238Z"
+  "exportedAt": "2026-12-04T14:31:22.009Z"
 }

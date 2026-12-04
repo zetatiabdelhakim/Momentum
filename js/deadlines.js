@@ -46,5 +46,37 @@ export function slotTiles(items, max = 4) {
   return { shown: items.slice(0, max - 1), more: items.length - (max - 1) };
 }
 
+/** Finished deadlines from the last `days` days, and the older ones (both keep their order). */
+export function splitFinished(finished, today, days = 30) {
+  const since = addDays(today, -days);
+  return { recent: finished.filter((d) => d.doneOn >= since), older: finished.filter((d) => d.doneOn < since) };
+}
+
+const pad = (n) => String(n).padStart(2, '0');
+const daysInMonth = (year, month) => new Date(year, month, 0).getDate(); // month is 1–12
+
+/**
+ * The next date of a repeating deadline. `day` is the day of the month it was set on, so a deadline
+ * on the 31st falls on the 28th in February and goes back to the 31st in March.
+ */
+export function nextDue(due, repeat, day = Number(due.slice(8))) {
+  if (repeat === 'week') return addDays(due, 7);
+  let year = Number(due.slice(0, 4));
+  let month = Number(due.slice(5, 7));
+  if (repeat === 'year') year += 1;
+  else if (month === 12) { year += 1; month = 1; } else month += 1;
+  return `${year}-${pad(month)}-${pad(Math.min(day, daysInMonth(year, month)))}`;
+}
+
+/** Deadlines of one month, grouped by due day: Map<dayKey, deadline[]>. */
+export function monthMarks(list, month) {
+  const marks = new Map();
+  [...list].sort(byDue).filter((d) => d.due.startsWith(month.slice(0, 7))).forEach((d) => {
+    if (!marks.has(d.due)) marks.set(d.due, []);
+    marks.get(d.due).push(d);
+  });
+  return marks;
+}
+
 /** 'tax papers' → 'TA' */
 export const monogram = (name) => [...name.replace(/[^\p{L}\p{N}]/gu, '')].slice(0, 2).join('').toLocaleUpperCase();

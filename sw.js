@@ -1,6 +1,6 @@
 // Offline support: every app file is cached on install and served cache-first.
 // Bump VERSION whenever a file changes so clients pick up the new set.
-const VERSION = 'momentum-v4';
+const VERSION = 'momentum-v7';
 
 const FILES = [
   './',
@@ -19,6 +19,7 @@ const FILES = [
   'js/undo.js',
   'js/timer.js',
   'js/deadlines.js',
+  'js/backup.js',
   'js/ui/parts.js',
   'js/ui/dashboard.js',
   'js/ui/task.js',
@@ -26,6 +27,7 @@ const FILES = [
   'js/ui/calendar.js',
   'js/ui/deadlines.js',
   'js/ui/settings.js',
+  'js/ui/select.js',
   'js/ui/sheet.js',
   'lang/en.json',
   'lang/fr.json',
@@ -36,8 +38,10 @@ const FILES = [
   'icons/icon-maskable-512.png',
 ];
 
+// cache: 'reload' skips the browser's HTTP cache, so a new version never stores stale copies of the files.
 self.addEventListener('install', (event) => {
-  event.waitUntil(caches.open(VERSION).then((cache) => cache.addAll(FILES)).then(() => self.skipWaiting()));
+  const fresh = FILES.map((file) => new Request(file, { cache: 'reload' }));
+  event.waitUntil(caches.open(VERSION).then((cache) => cache.addAll(fresh)).then(() => self.skipWaiting()));
 });
 
 self.addEventListener('activate', (event) => {

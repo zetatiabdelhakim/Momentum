@@ -12,13 +12,14 @@ import { deadlineActions, deadlineForms, renderDeadlines } from './ui/deadlines.
 import { calendarActions } from './ui/calendar.js';
 import { renderSettings, settingsActions, settingsChanges } from './ui/settings.js';
 import { initSheet, refreshSheet, sheetActions } from './ui/sheet.js';
+import { selectActions, syncSelect } from './ui/select.js';
 
 const views = {
   dashboard: renderDashboard, tasks: renderTasks, task: renderTaskDetail, deadlines: renderDeadlines, settings: renderSettings,
 };
 const actions = {
   ...sharedActions, ...dashboardActions, ...taskActions, ...calendarActions, ...deadlineActions, ...settingsActions,
-  ...sheetActions,
+  ...sheetActions, ...selectActions,
   'timer-stop': stopTimer,
   undo,
 };
@@ -41,6 +42,7 @@ function render() {
   const view = document.getElementById('view');
   const focusKey = view.contains(document.activeElement) ? document.activeElement.dataset.key : null;
 
+  syncSelect(name);
   view.innerHTML = views[name](id);
   view.dataset.route = name;
   document.querySelectorAll('[data-nav]').forEach((link) => {

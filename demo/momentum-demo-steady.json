@@ -1434,7 +1434,11 @@
       "due": "2026-12-04",
       "createdAt": "2026-11-14",
       "doneOn": null,
-      "dropped": false
+      "dropped": false,
+      "note": "",
+      "repeat": "month",
+      "repeatDay": 4,
+      "spawned": null
     },
     {
       "id": "dl-gift",
@@ -1443,7 +1447,11 @@
       "due": "2026-12-06",
       "createdAt": "2026-11-14",
       "doneOn": null,
-      "dropped": false
+      "dropped": false,
+      "note": "",
+      "repeat": null,
+      "repeatDay": null,
+      "spawned": null
     },
     {
       "id": "dl-passport",
@@ -1452,7 +1460,11 @@
       "due": "2026-12-13",
       "createdAt": "2026-11-14",
       "doneOn": null,
-      "dropped": false
+      "dropped": false,
+      "note": "Bring the old passport + 2 photos",
+      "repeat": null,
+      "repeatDay": null,
+      "spawned": null
     },
     {
       "id": "dl-dentist",
@@ -1461,9 +1473,13 @@
       "due": "2026-12-05",
       "createdAt": "2026-11-14",
       "doneOn": "2026-12-03",
-      "dropped": false
+      "dropped": false,
+      "note": "",
+      "repeat": null,
+      "repeatDay": null,
+      "spawned": null
     }
   ],
   "dismissed": {},
-  "exportedAt": "2026-12-04T11:28:33.227Z"
+  "exportedAt": "2026-12-04T14:31:22.007Z"
 }

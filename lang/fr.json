@@ -57,8 +57,14 @@
     },
     "left": "restants",
     "pastDeadline": "après l’échéance",
-    "shortLate": "+{n} j",
-    "shortLeft": "−{n} j",
+    "shortLate": {
+      "one": "{n} jour de retard",
+      "other": "{n} jours de retard"
+    },
+    "shortLeft": {
+      "one": "Encore {n} jour",
+      "other": "Encore {n} jours"
+    },
     "due": "Pour le {date}",
     "doneOn": "Terminée le {date}",
     "wasDue": "Prévue le {date}",
@@ -93,7 +99,32 @@
       "tomorrow": "Demain",
       "plus3": "+3 j",
       "plus1w": "+1 sem."
-    }
+    },
+    "repeats": "Répétition",
+    "repeat": {
+      "none": "Jamais",
+      "week": "Hebdo",
+      "month": "Mensuel",
+      "year": "Annuel"
+    },
+    "note": "Note",
+    "notePlaceholder": "Passeport + 2 photos…",
+    "dayCount": {
+      "one": "{n} échéance",
+      "other": "{n} échéances"
+    },
+    "showOlder": "Voir les anciennes ({n})",
+    "hideOlder": "Masquer les anciennes",
+    "clear": "Vider",
+    "clearTitle": "Vider les terminées ?",
+    "clearBody": {
+      "one": "{n} échéance terminée sera supprimée. Vous pourrez encore annuler juste après.",
+      "other": "{n} échéances terminées seront supprimées. Vous pourrez encore annuler juste après."
+    },
+    "moveAll": "Tout reporter",
+    "moveTitleMany": "Nouvelle date pour {n} échéances",
+    "deleteManyTitle": "Supprimer {n} échéances ?",
+    "deleteManyBody": "Elles seront retirées de vos échéances. Vous pourrez encore annuler juste après."
   },
   "card": {
     "today": "aujourd’hui",
@@ -157,7 +188,9 @@
     "restore": "Restaurer",
     "delete": "Supprimer",
     "deleteTitle": "Supprimer « {name} » ?",
-    "deleteBody": "La tâche et tout son historique seront supprimés. Vous pourrez encore annuler juste après."
+    "deleteBody": "La tâche et tout son historique seront supprimés. Vous pourrez encore annuler juste après.",
+    "deleteManyTitle": "Supprimer {n} tâches ?",
+    "deleteManyBody": "Ces tâches et tout leur historique seront supprimés. Vous pourrez encore annuler juste après."
   },
   "form": {
     "newTitle": "Nouvelle tâche",
@@ -203,7 +236,8 @@
     "title": "Mettre {name} en pause",
     "untilResume": "Jusqu’à ce que je reprenne",
     "resumeOn": "Reprendre le",
-    "hint": "Les jours en pause ne comptent dans aucun pourcentage ni rappel."
+    "hint": "Les jours en pause ne comptent dans aucun pourcentage ni rappel.",
+    "titleMany": "Mettre {n} tâches en pause"
   },
   "calendar": {
     "previous": "Mois précédent",
@@ -240,7 +274,8 @@
     "import": "Importer une sauvegarde",
     "never": "jamais",
     "lastBackup": "Dernière sauvegarde : {date}",
-    "erase": "Tout effacer"
+    "erase": "Tout effacer",
+    "backupHintPhone": "Choisissez Enregistrer dans Fichiers, puis Remplacer, pour garder un seul fichier."
   },
   "backup": {
     "title": "Remplacer toutes les données ?",
@@ -270,7 +305,7 @@
     "deleted": "{name} supprimée",
     "remindersOn": "Rappels activés · {name}",
     "remindersOff": "Rappels désactivés · {name}",
-    "backupSaved": "Sauvegarde téléchargée",
+    "backupSaved": "Sauvegarde enregistrée",
     "backupInvalid": "Ce fichier n’est pas une sauvegarde Momentum valide.",
     "imported": "Sauvegarde importée",
     "erased": "Toutes les données ont été effacées",
@@ -280,7 +315,48 @@
     "deadlineUndone": "De retour dans la liste · {name}",
     "deadlineDropped": "{name} abandonnée",
     "deadlineMoved": "{name} · déplacée au {date}",
-    "deadlineDeleted": "{name} supprimée"
+    "deadlineDeleted": "{name} supprimée",
+    "deadlineDoneNext": "Terminée · {name} · prochaine le {date}",
+    "deadlinesDone": {
+      "one": "{n} échéance terminée",
+      "other": "{n} échéances terminées"
+    },
+    "deadlinesUndone": {
+      "one": "{n} échéance remise à faire",
+      "other": "{n} échéances remises à faire"
+    },
+    "deadlinesMoved": {
+      "one": "{n} échéance · reportée au {date}",
+      "other": "{n} échéances · reportées au {date}"
+    },
+    "deadlinesDeleted": {
+      "one": "{n} échéance supprimée",
+      "other": "{n} échéances supprimées"
+    },
+    "deadlinesCleared": {
+      "one": "{n} échéance terminée supprimée",
+      "other": "{n} échéances terminées supprimées"
+    },
+    "tasksPaused": {
+      "one": "{n} tâche en pause",
+      "other": "{n} tâches en pause"
+    },
+    "tasksResumed": {
+      "one": "{n} tâche reprise",
+      "other": "{n} tâches reprises"
+    },
+    "tasksArchived": {
+      "one": "{n} tâche archivée",
+      "other": "{n} tâches archivées"
+    },
+    "tasksRestored": {
+      "one": "{n} tâche restaurée",
+      "other": "{n} tâches restaurées"
+    },
+    "tasksDeleted": {
+      "one": "{n} tâche supprimée",
+      "other": "{n} tâches supprimées"
+    }
   },
   "unit": {
     "one": "{amount} {unit}",
@@ -305,5 +381,31 @@
       "other": "{n} échéances"
     },
     "bodyDeadlines": "{tasks}, {deadlines} et {days} seront supprimés. Le thème et la langue sont conservés."
+  },
+  "select": {
+    "start": "Sélectionner",
+    "count": {
+      "one": "{n} sélectionnée",
+      "other": "{n} sélectionnées"
+    },
+    "hint": "Touchez pour sélectionner",
+    "markDone": "Terminer",
+    "notDone": "Rouvrir",
+    "newDate": "Reporter",
+    "delete": "Supprimer",
+    "pause": "Pause",
+    "resume": "Reprendre",
+    "archive": "Archiver",
+    "restore": "Restaurer"
+  },
+  "backupCard": {
+    "title": "Sauvegardez vos données",
+    "never": "Aucune sauvegarde · elles restent sur cet appareil",
+    "since": {
+      "one": "Dernière sauvegarde il y a {n} jour",
+      "other": "Dernière sauvegarde il y a {n} jours"
+    },
+    "action": "Sauvegarder",
+    "later": "Plus tard"
   }
 }

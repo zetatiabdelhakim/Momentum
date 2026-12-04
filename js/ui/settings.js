@@ -42,7 +42,7 @@ export function renderSettings() {
 
       <section class="card group">
         <h2 class="eyebrow">${t('settings.backup')}</h2>
-        <p class="muted small">${t('settings.backupHint')}</p>
+        <p class="muted small">${t('settings.backupHint')}${canShareFiles() ? ` ${t('settings.backupHintPhone')}` : ''}</p>
         <div class="btn-row">
           <button class="btn" data-action="backup-download">${t('settings.download')}</button>
           <label class="btn">${t('settings.import')}
@@ -55,14 +55,36 @@ export function renderSettings() {
     </div>`;
 }
 
-function downloadBackup() {
-  const blob = new Blob([JSON.stringify(exportState(), null, 2)], { type: 'application/json' });
+const BACKUP_NAME = 'momentum-backup.json'; // always the same name, so a new backup can replace the old file
+
+/** Phones and tablets share the file (iPhone: Save to Files → Replace); computers download it. */
+const canShareFiles = () => matchMedia('(pointer: coarse)').matches && typeof navigator.canShare === 'function'
+  && navigator.canShare({ files: [new File(['{}'], BACKUP_NAME, { type: 'application/json' })] });
+
+async function downloadBackup() {
+  const text = JSON.stringify(exportState(), null, 2);
+  if (canShareFiles()) {
+    try {
+      await navigator.share({ files: [new File([text], BACKUP_NAME, { type: 'application/json' })] });
+    } catch (error) {
+      if (error.name === 'AbortError') return; // closed the share sheet: nothing was saved
+      saveFile(text);
+    }
+  } else {
+    saveFile(text);
+  }
+  update((state) => {
+    state.settings.lastBackup = new Date().toISOString();
+    state.settings.backupSnoozed = null;
+  }, t('toast.backupSaved'));
+}
+
+function saveFile(text) {
   const link = document.createElement('a');
-  link.href = URL.createObjectURL(blob);
-  link.download = `momentum-backup-${todayKey()}.json`;
+  link.href = URL.createObjectURL(new Blob([text], { type: 'application/json' }));
+  link.download = BACKUP_NAME;
   link.click();
   setTimeout(() => URL.revokeObjectURL(link.href), 1000);
-  update((state) => { state.settings.lastBackup = new Date().toISOString(); }, t('toast.backupSaved'));
 }
 
 async function importBackup(input) {
@@ -113,6 +135,7 @@ export const settingsActions = {
   theme: (el) => update((state) => { state.settings.theme = el.dataset.value; }),
   lang: (el) => update((state) => { state.settings.lang = el.dataset.value; }),
   'backup-download': downloadBackup,
+  'backup-later': () => update((state) => { state.settings.backupSnoozed = todayKey(); }),
   'erase-all': eraseAll,
 };
 
