@@ -64,7 +64,7 @@ tests/                  edge cases for the maths, the deadlines and the backup r
 - **Deadlines** are separate one-shot tasks and never count toward any percentage. On Today, the "Due soon" ruler shows late ones and those due today or in the next 2 days, at most 4 per day (3 and a "+N" when there are more).
 - **Repeating deadlines** (weekly, monthly, yearly) create their next one when marked done or dropped. A monthly one keeps its day: the 31st falls on the 28th in February and goes back to the 31st in March. Marking it not done removes that next one again if it is still open.
 - **Done** shows the last 30 days; older finished deadlines are behind "Show older".
-- **Select** (the square-check button on Deadlines and Tasks) picks rows from one section at a time. Tasks can only be deleted from Archived, as everywhere else in the app.
+- **Select** (next to New on Deadlines and Tasks) picks rows from one section at a time; **Select all** picks every row of that section. Tasks can only be deleted from Archived, as everywhere else in the app.
 - **Backup** always uses the file name `momentum-backup.json`. On a phone it opens the share sheet, so "Save to Files" can replace the previous file. Today shows a reminder after 30 days without a backup (or after a week of use with none); "Later" hides it for 7 days.
 - Fraction amounts are stored as whole twelfths (¼ = 3, ⅓ = 4, ½ = 6, 1 = 12), so sums are exact.
 

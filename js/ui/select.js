@@ -2,7 +2,7 @@
 import { t } from '../i18n.js';
 import { icon } from './parts.js';
 
-let mode = null; // { scope: route name, group: section name | null, ids: Set, fresh: boolean }
+let mode = null; // { scope: route name, group: section name | null, ids: Set, fresh: boolean, groups: [[group, ids]] }
 
 export const isSelecting = (scope) => mode?.scope === scope;
 export const isPicked = (id) => Boolean(mode?.ids.has(id));
@@ -35,13 +35,22 @@ export function syncSelect(route) {
   if (mode) mode.fresh = false;
 }
 
-/** The quiet square-check button in the page header; "Cancel" while selecting. */
-export function selectButton(scope) {
-  if (isSelecting(scope)) {
-    return `<button class="btn btn-small select-cancel" data-action="select-end" data-key="select-end">${t('common.cancel')}</button>`;
+/**
+ * The header buttons: a quiet "Select" next to "New"; while selecting, "Select all" and "Done".
+ * `groups` lists each section's row ids in page order, e.g. [['active', [...]], ['paused', [...]]].
+ * Select all covers one section: the one already picked from, or else the first one with rows.
+ */
+export function selectButton(scope, groups) {
+  if (!isSelecting(scope)) {
+    return `<button class="btn btn-quiet select-start" data-action="select-start" data-scope="${scope}" data-key="select-start">${t('select.start')}</button>`;
   }
-  return `<button class="icon-btn select-start" data-action="select-start" data-scope="${scope}" data-key="select-start"
-    aria-label="${t('select.start')}" title="${t('select.start')}">${icon('select')}</button>`;
+  mode.groups = groups;
+  const [, ids = []] = groups.find(([group, list]) => (mode.group ? group === mode.group : list.length)) ?? [];
+  const all = ids.length > 0 && ids.every((id) => mode.ids.has(id));
+  return `
+    <button class="btn btn-quiet select-all" data-action="select-all" data-key="select-all" ${ids.length ? '' : 'disabled'}>
+      ${t(all ? 'select.none' : 'select.all')}</button>
+    <button class="btn btn-primary select-done" data-action="select-end" data-key="select-end">${t('common.done')}</button>`;
 }
 
 /** The small square on the left of a row in select mode. */
@@ -66,6 +75,19 @@ export function selectBar(actions) {
 export const selectActions = {
   'select-start': (el) => { mode = { scope: el.dataset.scope, group: null, ids: new Set(), fresh: true }; return true; },
   'select-end': () => { endSelect(); return true; },
+  'select-all': () => {
+    if (!mode) return false;
+    const [group, ids = []] = mode.groups?.find(([name, list]) => (mode.group ? name === mode.group : list.length)) ?? [];
+    if (!group) return false;
+    if (ids.every((id) => mode.ids.has(id))) {
+      mode.ids.clear();
+      mode.group = null;
+    } else {
+      ids.forEach((id) => mode.ids.add(id));
+      mode.group = group;
+    }
+    return true;
+  },
   'select-toggle': (el) => {
     if (!mode) return false;
     const { id, group } = el.dataset;

@@ -373,14 +373,23 @@ label.setting-row { cursor: pointer; }
 .dl-next { padding: 0; overflow: hidden; }
 .dl-next-main {
   display: flex;
-  flex-wrap: wrap;
-  align-items: flex-end;
-  justify-content: space-between;
-  gap: var(--s-3) var(--s-5);
+  align-items: center;
+  gap: var(--s-3);
   width: 100%;
   padding: var(--s-5);
   text-align: left;
   transition: background-color var(--t-fast);
+}
+/* In select mode the box lines up with the row boxes below and sits in the middle of the card. */
+.dl-next-main:has(.select-box) { padding-left: var(--s-4); }
+.dl-next-body {
+  display: flex;
+  flex: 1;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--s-3) var(--s-5);
+  min-width: 0;
 }
 .dl-next-main:hover { background: var(--press); }
 .dl-next-text { display: grid; gap: 2px; min-width: 0; }
@@ -433,11 +442,17 @@ label.setting-row { cursor: pointer; }
 /* ---------- page header tools ---------- */
 
 .head-tools { display: flex; align-items: center; gap: var(--s-2); }
+/* On a phone the New button keeps only its +, so "Select" and New fit next to the title in any language. */
+@media (max-width: 479px) {
+  .head-new { width: var(--tap); padding: 0; }
+  .head-new-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+}
 
 /* ---------- select mode (Deadlines and Tasks tabs) ---------- */
 
-.select-start { color: var(--text-2); }
-.select-start .icon { width: 18px; height: 18px; }
+.select-start, .select-all { padding: 0 var(--s-3); color: var(--text-2); }
+.select-start:hover, .select-all:hover:not(:disabled) { background: var(--press); color: var(--text); }
+.select-all:disabled { opacity: 0.4; }
 .select-row { width: 100%; text-align: left; }
 .select-row:hover { background: var(--press); }
 .select-box {
@@ -456,7 +471,6 @@ label.setting-row { cursor: pointer; }
 .is-picked .select-box { background: var(--inverse-bg); border-color: transparent; }
 .is-picked > .row, .is-picked .dl-next-main { background: var(--press); }
 .dl-next.is-picked { border-color: var(--line-strong); }
-.dl-next-main .select-box { align-self: flex-start; }
 .is-locked { opacity: 0.38; transition: opacity var(--t-mid) var(--ease); }
 @keyframes select-in { from { opacity: 0; transform: scale(0.6); } to { opacity: 1; transform: none; } }
 

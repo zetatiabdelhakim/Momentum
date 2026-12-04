@@ -393,7 +393,9 @@
     "pause": "Pause",
     "resume": "Resume",
     "archive": "Archive",
-    "restore": "Restore"
+    "restore": "Restore",
+    "all": "Select all",
+    "none": "Deselect all"
   },
   "backupCard": {
     "title": "Back up your data",

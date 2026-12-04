@@ -32,14 +32,16 @@ export function renderTasks() {
         ${list.length ? `<ul class="list card">${list.map(rowOf).join('')}</ul>` : `<p class="muted">${empty}</p>`}
       </section>`;
   };
+  const groups = [['active', active], ['paused', paused], ['archived', archived]]
+    .map(([group, list]) => [group, list.map((task) => task.id)]);
   const actions = (BAR_ACTIONS[selectedGroup()] ?? []).map(([action, label, danger]) => ({ action, label: t(label), danger }));
 
   return `
     <header class="page-head page-head-split">
       <h1 class="page-title">${t('nav.tasks')}</h1>
       <div class="head-tools">
-        ${tasks.length ? selectButton(SCOPE) : ''}
-        ${selecting ? '' : `<button class="btn btn-primary" data-action="new-task">${icon('plus')}${t('tasks.new')}</button>`}
+        ${tasks.length ? selectButton(SCOPE, groups) : ''}
+        ${selecting ? '' : `<button class="btn btn-primary head-new" data-action="new-task">${icon('plus')}<span class="head-new-label">${t('tasks.new')}</span></button>`}
       </div>
     </header>
     ${section('active', active, (task) => taskRow(task, logs, today, 'active'), t('tasks.noActive'))}

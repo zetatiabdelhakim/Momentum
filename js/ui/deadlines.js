@@ -65,13 +65,15 @@ export function renderDeadlines() {
   const { late, upcoming, finished } = groupDeadlines(deadlines, today);
   const [next, ...later] = upcoming;
   const selecting = isSelecting(SCOPE);
+  const ids = (list) => list.map((d) => d.id);
+  const groups = [['open', ids([...upcoming, ...late])], ['done', ids(shownFinished(finished, today))]];
 
   return `
     <header class="page-head page-head-split">
       <h1 class="page-title">${t('nav.deadlines')}</h1>
       <div class="head-tools">
-        ${deadlines.length ? selectButton(SCOPE) : ''}
-        ${selecting ? '' : `<button class="btn btn-primary" data-action="deadline-new">${icon('plus')}${t('deadlines.new')}</button>`}
+        ${deadlines.length ? selectButton(SCOPE, groups) : ''}
+        ${selecting ? '' : `<button class="btn btn-primary head-new" data-action="deadline-new">${icon('plus')}<span class="head-new-label">${t('deadlines.new')}</span></button>`}
       </div>
     </header>
     ${deadlines.length ? `
@@ -120,12 +122,14 @@ function nextCard(deadline, today) {
     <section class="card dl-next${isPicked(deadline.id) ? ' is-picked' : ''}${locked ? ' is-locked' : ''}" style="${taskVar(deadline)}" ${locked ? 'inert' : ''}>
       <button class="dl-next-main" ${attrs}>
         ${selecting ? selectBox(deadline.id) : ''}
-        <span class="dl-next-text">
-          <span class="eyebrow">${t('deadlines.nextUp')}</span>
-          <span class="dl-next-name">${esc(deadline.name)}</span>
-          <span class="muted small">${dateLong(deadline.due)}${deadline.repeat ? ` · ${repeatLabel(deadline)}` : ''}</span>
+        <span class="dl-next-body">
+          <span class="dl-next-text">
+            <span class="eyebrow">${t('deadlines.nextUp')}</span>
+            <span class="dl-next-name">${esc(deadline.name)}</span>
+            <span class="muted small">${dateLong(deadline.due)}${deadline.repeat ? ` · ${repeatLabel(deadline)}` : ''}</span>
+          </span>
+          <span class="hero hero-m dl-next-count" data-num="dl-next">${bigCountdown(daysUntil(deadline.due, today))}</span>
         </span>
-        <span class="hero hero-m dl-next-count" data-num="dl-next">${bigCountdown(daysUntil(deadline.due, today))}</span>
       </button>
     </section>`;
 }
@@ -149,10 +153,13 @@ function openSection(name, list, today) {
     </section>`;
 }
 
+/** The finished rows on screen: the last 30 days, or all of them after "Show older". */
+const shownFinished = (finished, today) => (showOlder ? finished : splitFinished(finished, today).recent);
+
 function doneSection(finished, today) {
   if (!finished.length) return '';
-  const { recent, older } = splitFinished(finished, today);
-  const shown = showOlder ? finished : recent;
+  const { older } = splitFinished(finished, today);
+  const shown = shownFinished(finished, today);
   const locked = isLocked(SCOPE, 'done');
   const tool = `<button class="btn btn-quiet btn-small section-tool" data-action="deadline-clear">${t('deadlines.clear')}</button>`;
   const toggle = older.length ? `

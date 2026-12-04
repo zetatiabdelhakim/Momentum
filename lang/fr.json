@@ -396,7 +396,9 @@
     "pause": "Pause",
     "resume": "Reprendre",
     "archive": "Archiver",
-    "restore": "Restaurer"
+    "restore": "Restaurer",
+    "all": "Tout",
+    "none": "Aucun"
   },
   "backupCard": {
     "title": "Sauvegardez vos données",
