@@ -180,3 +180,16 @@ test('overall period percents', () => {
   assert.equal(week.soFar, 100);
   near(week.whole, (2 / 7) * 100);
 });
+
+test('weekly task: never behind, suggestion kept', () => {
+  const t = task({ schedule: 'weekly', target: 180 });
+  const status = todayStatus(t, {}, '2026-11-26'); // Thursday, nothing logged Mon–Wed
+  assert.equal(status.deficit, 0);
+  near(status.suggestToday, 45); // 180 left over 4 days
+});
+
+test('weekly task: an empty past day is a neutral off dot', () => {
+  const t = task({ schedule: 'weekly', target: 140 });
+  assert.equal(dayLevel(t, {}, '2026-11-24', '2026-11-26').kind, 'off');
+  assert.equal(dayLevel(t, logsFor('t', [['2026-11-24', 30]]), '2026-11-24', '2026-11-26').kind, 'day');
+});

@@ -7,6 +7,7 @@
     "label": "Principal",
     "today": "Aujourd’hui",
     "tasks": "Tâches",
+    "deadlines": "Échéances",
     "settings": "Réglages"
   },
   "period": {
@@ -37,6 +38,62 @@
     "paused": "En pause",
     "archived": "Archivées",
     "noActive": "Aucune tâche active."
+  },
+  "deadlines": {
+    "new": "Nouvelle échéance",
+    "newTitle": "Nouvelle échéance",
+    "editTitle": "Modifier l’échéance",
+    "nextUp": "Prochaine",
+    "overdue": "En retard",
+    "later": "À venir",
+    "done": "Terminées",
+    "dueSoon": "Bientôt",
+    "slotLate": "Retard",
+    "today": "Aujourd’hui",
+    "tomorrow": "Demain",
+    "days": {
+      "one": "{n} jour",
+      "other": "{n} jours"
+    },
+    "left": "restants",
+    "pastDeadline": "après l’échéance",
+    "shortLate": "+{n} j",
+    "shortLeft": "−{n} j",
+    "due": "Pour le {date}",
+    "doneOn": "Terminée le {date}",
+    "wasDue": "Prévue le {date}",
+    "finishedEarly": {
+      "one": "{n} jour d’avance",
+      "other": "{n} jours d’avance"
+    },
+    "onTheDay": "Le jour même",
+    "finishedLate": {
+      "one": "{n} jour de retard",
+      "other": "{n} jours de retard"
+    },
+    "dropped": "Abandonnée",
+    "markDone": "Marquer comme faite",
+    "markNotDone": "Remettre à faire",
+    "newDate": "Nouvelle date",
+    "drop": "Abandonner",
+    "edit": "Modifier",
+    "delete": "Supprimer",
+    "deleteTitle": "Supprimer « {name} » ?",
+    "deleteBody": "Elle sera retirée de vos échéances. Vous pourrez encore annuler juste après.",
+    "moveTitle": "Nouvelle date pour {name}",
+    "date": "Échéance",
+    "namePlaceholder": "Impôts, loyer…",
+    "errorName": "Donnez un nom à l’échéance.",
+    "errorDate": "Choisissez une date d’échéance.",
+    "more": "{n} de plus",
+    "emptyTitle": "Aucune échéance",
+    "emptyText": "Ajoutez une chose à faire une seule fois, avec une date. Momentum vous la rappelle quand elle approche.",
+    "pick": {
+      "today": "Auj.",
+      "tomorrow": "Demain",
+      "plus3": "+3 j",
+      "plus1w": "+1 sem."
+    }
   },
   "card": {
     "today": "aujourd’hui",
@@ -216,7 +273,14 @@
     "backupSaved": "Sauvegarde téléchargée",
     "backupInvalid": "Ce fichier n’est pas une sauvegarde Momentum valide.",
     "imported": "Sauvegarde importée",
-    "erased": "Toutes les données ont été effacées"
+    "erased": "Toutes les données ont été effacées",
+    "deadlineCreated": "{name} ajoutée",
+    "deadlineUpdated": "{name} modifiée",
+    "deadlineDone": "Faite · {name}",
+    "deadlineUndone": "De retour dans la liste · {name}",
+    "deadlineDropped": "{name} abandonnée",
+    "deadlineMoved": "{name} · déplacée au {date}",
+    "deadlineDeleted": "{name} supprimée"
   },
   "unit": {
     "one": "{amount} {unit}",
@@ -235,6 +299,11 @@
     },
     "undo": "Vous pourrez annuler juste après, tant que l’app reste ouverte. Ensuite, c’est définitif.",
     "backupFirst": "Télécharger une sauvegarde d’abord",
-    "confirm": "Tout effacer"
+    "confirm": "Tout effacer",
+    "deadlines": {
+      "one": "{n} échéance",
+      "other": "{n} échéances"
+    },
+    "bodyDeadlines": "{tasks}, {deadlines} et {days} seront supprimés. Le thème et la langue sont conservés."
   }
 }

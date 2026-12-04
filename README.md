@@ -16,10 +16,11 @@ To install it, use your browser's "Install app" / "Add to Home Screen". After th
 
 ## Tests
 
-The progress maths lives in two small pure modules (`js/schedule.js`, `js/stats.js`). Check them with Node 20+:
+The progress maths lives in small pure modules (`js/schedule.js`, `js/stats.js`, `js/deadlines.js`). Check them with Node 20+:
 
 ```sh
 node --test tests/stats.test.mjs
+node --test tests/deadlines.test.mjs
 ```
 
 ## Project layout
@@ -36,17 +37,18 @@ js/   app.js            boot, routing, rendering, event delegation
       store.js          state, localStorage, undoable commits, backup
       schedule.js       local dates and which days a task asks for
       stats.js          percentages, behind, weekly review (pure)
+      deadlines.js      deadline status, countdowns, the Today ruler (pure)
       format.js         minutes → "1h 10m", twelfths → "1 ¾"
       i18n.js           language files, Intl dates and numbers
       undo.js           the last 20 changes
       timer.js          focus timer
-      ui/               dashboard, task detail, tasks list, calendar, settings, sheet, shared parts
+      ui/               dashboard, task detail, tasks list, calendar, deadlines, settings, sheet, shared parts
 lang/ en.json fr.json   all UI text
 icons/                  logo (SVG) and generated PNG icons
 tools/make-icons.mjs    renders the PNG icons from icons/icon.svg
 tools/make-demo-data.mjs  writes the demo backups in demo/
 demo/                   two demo backups to import
-tests/stats.test.mjs    edge cases for the maths
+tests/                  edge cases for the maths and the deadlines
 ```
 
 ## How progress is counted
@@ -55,15 +57,16 @@ tests/stats.test.mjs    edge cases for the maths
 - **Done** is everything logged in the period, including unscheduled days.
 - **Task %** = done ÷ expected, never capped. **Overall %** averages the tasks with each one capped at 100%.
 - **So far** counts expected amounts up to today; **whole** counts the full week, month or year.
-- **Behind** this week = what earlier days asked for minus what was logged on them. Today's log first covers today's own share; any surplus pays back earlier days.
+- **Behind** (per-day tasks only) = what earlier days asked for minus what was logged on them. Today's log first covers today's own share; any surplus pays back earlier days. A per-week task is never "behind": it shows what is left this week and a suggested share for today.
+- **Deadlines** are separate one-shot tasks and never count toward any percentage. On Today, the "Due soon" ruler shows late ones and those due today or in the next 2 days, at most 4 per day (3 and a "+N" when there are more).
 - Fraction amounts are stored as whole twelfths (¼ = 3, ⅓ = 4, ½ = 6, 1 = 12), so sums are exact.
 
 ## Demo data
 
 Two ready-made backups live in `demo/`. Import one from **Settings → Import backup** (it replaces your data, and Undo brings it back):
 
-- `momentum-demo-steady.json`: a routine that mostly works. Months of history, a per-day time task with days over 100%, a Mon–Fri chapter task, per-week time and page tasks, a task created mid-month, day notes, and an archived task. This week is on track.
-- `momentum-demo-catch-up.json`: every edge case at once. Two missed sessions this week, partial days, a per-week task behind pace, a 166% week, a two-week gap, a task paused until resumed, one paused until a date, a finished mid-week pause, a task with reminders off, a task created this week with a 300% day, one created today, and an archived task.
+- `momentum-demo-steady.json`: a routine that mostly works. Months of history, a per-day time task with days over 100%, a Mon–Fri chapter task, per-week time and page tasks, a task created mid-month, day notes, and an archived task. This week is on track. Deadlines: one due today, one in 2 days, one later, one done early.
+- `momentum-demo-catch-up.json`: every edge case at once. Two missed sessions this week, partial days, a per-week task behind pace, a 166% week, a two-week gap, a task paused until resumed, one paused until a date, a finished mid-week pause, a task with reminders off, a task created this week with a 300% day, one created today, and an archived task. Deadlines: two late, five due today (the ruler shows "+2"), done early, done late, done on the day, and one dropped.
 
 The files are dated around the day they were made. Regenerate them so this week's scenarios line up with today:
 

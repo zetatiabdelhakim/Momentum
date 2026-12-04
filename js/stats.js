@@ -93,7 +93,8 @@ export function todayStatus(task, logs, today) {
   const to = weekEnd(today);
   const weekExpected = expected(task, from, to);
   const weekDone = done(task, logs, from, to);
-  const deficit = weekDeficit(task, logs, today);
+  // A weekly goal can be met on any day, so it is never "behind"; only the suggestion guides it.
+  const deficit = task.schedule === 'daily' ? weekDeficit(task, logs, today) : 0;
   const missed = shortDays(task, logs, today);
   const wholeSessions = missed.length > 0 && Math.abs(deficit - missed.length * task.target) < EPSILON;
   const doneToday = logValue(logs, task, today);
@@ -118,7 +119,7 @@ export function todayStatus(task, logs, today) {
 
 /**
  * How full one day's dot is.
- * kind: 'before' (pre-creation), 'paused', 'future', 'off' (unscheduled, nothing logged), 'day'.
+ * kind: 'before' (pre-creation), 'paused', 'future', 'off' (unscheduled or weekly, nothing logged), 'day'.
  * ratio: logged ÷ that day's share (per-week tasks use target ÷ 7), uncapped.
  */
 export function dayLevel(task, logs, key, today) {
@@ -127,7 +128,8 @@ export function dayLevel(task, logs, key, today) {
   const share = task.schedule === 'weekly' ? task.target / 7 : task.target;
   if (!isActive(task, key)) return { kind: 'paused', ratio: value / share };
   if (key > today) return { kind: 'future', ratio: 0 };
-  if (!isScheduled(task, key) && !value) return { kind: 'off', ratio: 0 };
+  // An empty day on a weekly task is not a miss: the week can still be met.
+  if ((task.schedule === 'weekly' || !isScheduled(task, key)) && !value) return { kind: 'off', ratio: 0 };
   return { kind: 'day', ratio: value / share };
 }
 

@@ -1,6 +1,6 @@
 // Writes two demo backups to demo/, dated around today so every scenario shows up right away.
 // Usage: node tools/make-demo-data.mjs   then import a file from Settings → Import backup.
-// The files carry no settings, so importing keeps your theme and language.
+// The files carry no settings, so importing keeps your theme and language. Both include deadlines.
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { addDays, addMonths, eachDay, todayKey, weekStart, weekday } from '../js/schedule.js';
@@ -47,6 +47,10 @@ function setDay(logs, day, value, note = '') {
 
 /* ---------- 1. Steady: a routine that mostly works ---------- */
 
+const deadline = (id, name, color, due, more = {}) => ({
+  id: `dl-${id}`, name, color, due, createdAt: ago(20), doneOn: null, dropped: false, ...more,
+});
+
 function steady() {
   const tasks = [
     task('piano', { name: 'Piano', color: 'slate', type: 'time', target: 30, schedule: 'daily', createdAt: ago(120) }),
@@ -80,7 +84,13 @@ function steady() {
     setDay(logs.running, day, i % 2 ? 60 : 0);
     setDay(logs.writing, day, i % 2 ? 0 : 24);
   });
-  return { version: 1, tasks, logs, dismissed: {} };
+  const deadlines = [
+    deadline('rent', 'Pay rent', 'ocean', today),
+    deadline('gift', 'Gift for Sara', 'lavender', addDays(today, 2)),
+    deadline('passport', 'Renew passport', 'stone', addDays(today, 9)),
+    deadline('dentist', 'Book dentist', 'sage', addDays(today, 1), { doneOn: ago(1) }),
+  ];
+  return { version: 1, tasks, logs, deadlines, dismissed: {} };
 }
 
 /* ---------- 2. Catch-up: every edge case at once ---------- */
@@ -144,6 +154,23 @@ function catchUp() {
     version: 1,
     tasks,
     logs: { guitar, reading, gym, drawing, japanese, yoga, coding: codingLogs, journal },
+    // Late twice, five due today (so the ruler shows "+2"), one each of done early, done late, on the day, dropped.
+    deadlines: [
+      deadline('tax', 'Tax papers', 'clay', ago(1)),
+      deadline('visa', 'Visa photos', 'rose', ago(6)),
+      deadline('rent', 'Pay rent', 'ocean', today),
+      deadline('vet', 'Vet appointment', 'teal', today),
+      deadline('return', 'Return parcel', 'sand', today),
+      deadline('call', 'Call the bank', 'slate', today),
+      deadline('mom', 'Mom’s birthday card', 'plum', today),
+      deadline('car', 'Car insurance', 'ochre', addDays(today, 1)),
+      deadline('cv', 'Update CV', 'sage', addDays(today, 2)),
+      deadline('flat', 'Flat inspection', 'stone', addDays(today, 12)),
+      deadline('dentist', 'Book dentist', 'moss', addDays(today, 2), { doneOn: ago(2) }),
+      deadline('form', 'School form', 'lavender', ago(4), { doneOn: ago(2) }),
+      deadline('plants', 'Repot plants', 'teal', ago(3), { doneOn: ago(3) }),
+      deadline('gym', 'Cancel old gym', 'clay', ago(5), { doneOn: ago(1), dropped: true }),
+    ],
     dismissed: {},
   };
 }
@@ -152,5 +179,5 @@ const outDir = join(resolve(import.meta.dirname, '..'), 'demo');
 mkdirSync(outDir, { recursive: true });
 for (const [name, data] of [['momentum-demo-steady.json', steady()], ['momentum-demo-catch-up.json', catchUp()]]) {
   writeFileSync(join(outDir, name), `${JSON.stringify({ ...data, exportedAt: new Date().toISOString() }, null, 2)}\n`);
-  console.log(`demo/${name}  ${data.tasks.length} tasks`);
+  console.log(`demo/${name}  ${data.tasks.length} tasks, ${data.deadlines.length} deadlines`);
 }

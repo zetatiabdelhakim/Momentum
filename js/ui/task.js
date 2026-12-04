@@ -4,7 +4,7 @@ import { addDays, currentPause, eachDay, todayKey, weekEnd, weekStart } from '..
 import { dayLevel, done, expected, taskPercent } from '../stats.js';
 import { formatDate, t, weekdayNames } from '../i18n.js';
 import { formatFraction, formatWithUnit } from '../format.js';
-import { COLORS, esc, icon, percentNum, taskVar } from './parts.js';
+import { COLORS, colorField, esc, icon, percentNum, taskVar } from './parts.js';
 import { calendarCard } from './calendar.js';
 import { closeSheet, confirmSheet, openSheet, sheetHeader } from './sheet.js';
 
@@ -130,16 +130,7 @@ function taskForm(id) {
           <input name="name" maxlength="40" required value="${esc(value.name)}" placeholder="${t('form.namePlaceholder')}" ${task ? '' : 'data-autofocus'}>
         </label>
 
-        <fieldset class="field">
-          <legend class="field-label">${t('form.color')}</legend>
-          <div class="swatches">
-            ${COLORS.map((color) => `
-              <label class="swatch-option" style="--task: var(--c-${color})" title="${t(`colors.${color}`)}">
-                <input type="radio" name="color" value="${color}" ${color === value.color ? 'checked' : ''} aria-label="${t(`colors.${color}`)}">
-                <span aria-hidden="true"></span>
-              </label>`).join('')}
-          </div>
-        </fieldset>
+        ${colorField(value.color)}
 
         <fieldset class="field">
           <legend class="field-label">${t('form.type')}</legend>

@@ -1,0 +1,50 @@
+// Pure maths for one-shot deadlines. Every function takes `today` explicitly so it is easy to test.
+import { addDays, fromKey } from './schedule.js';
+
+const DAY_MS = 86400000;
+
+/** Whole days from `today` to `due`; negative once the deadline has passed. */
+export const daysUntil = (due, today) => Math.round((fromKey(due) - fromKey(today)) / DAY_MS);
+
+/** 'dropped' | 'done' | 'late' | 'upcoming' */
+export function deadlineStatus(deadline, today) {
+  if (deadline.dropped) return 'dropped';
+  if (deadline.doneOn) return 'done';
+  return deadline.due < today ? 'late' : 'upcoming';
+}
+
+export const isOpen = (deadline) => !deadline.dropped && !deadline.doneOn;
+
+/** How many days before the deadline it was finished (negative = after). */
+export const finishDelta = (deadline) => daysUntil(deadline.due, deadline.doneOn);
+
+const byDue = (a, b) => a.due.localeCompare(b.due) || a.name.localeCompare(b.name);
+
+export function groupDeadlines(list, today) {
+  const open = list.filter(isOpen).sort(byDue);
+  return {
+    late: open.filter((d) => d.due < today),
+    upcoming: open.filter((d) => d.due >= today),
+    finished: list.filter((d) => !isOpen(d)).sort((a, b) => b.doneOn.localeCompare(a.doneOn) || byDue(a, b)),
+  };
+}
+
+/** The Today ruler: late, today and the next 2 days. null when there is nothing to show. */
+export function rulerSlots(list, today) {
+  const open = list.filter(isOpen).sort(byDue);
+  const days = [today, addDays(today, 1), addDays(today, 2)];
+  const slots = [
+    { key: 'late', items: open.filter((d) => d.due < today) },
+    ...days.map((key) => ({ key, items: open.filter((d) => d.due === key) })),
+  ];
+  return slots.some((slot) => slot.items.length) ? slots : null;
+}
+
+/** A square holds 4 tiles; with more, the last spot becomes a "+N" count. */
+export function slotTiles(items, max = 4) {
+  if (items.length <= max) return { shown: items, more: 0 };
+  return { shown: items.slice(0, max - 1), more: items.length - (max - 1) };
+}
+
+/** 'tax papers' → 'TA' */
+export const monogram = (name) => [...name.replace(/[^\p{L}\p{N}]/gu, '')].slice(0, 2).join('').toLocaleUpperCase();

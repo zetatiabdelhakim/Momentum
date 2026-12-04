@@ -7,6 +7,7 @@
     "label": "Main",
     "today": "Today",
     "tasks": "Tasks",
+    "deadlines": "Deadlines",
     "settings": "Settings"
   },
   "period": {
@@ -37,6 +38,62 @@
     "paused": "Paused",
     "archived": "Archived",
     "noActive": "No active tasks."
+  },
+  "deadlines": {
+    "new": "New deadline",
+    "newTitle": "New deadline",
+    "editTitle": "Edit deadline",
+    "nextUp": "Next up",
+    "overdue": "Overdue",
+    "later": "Coming up",
+    "done": "Done",
+    "dueSoon": "Due soon",
+    "slotLate": "Late",
+    "today": "Today",
+    "tomorrow": "Tomorrow",
+    "days": {
+      "one": "{n} day",
+      "other": "{n} days"
+    },
+    "left": "left",
+    "pastDeadline": "past the deadline",
+    "shortLate": "+{n}d",
+    "shortLeft": "−{n}d",
+    "due": "Due {date}",
+    "doneOn": "Done {date}",
+    "wasDue": "Was due {date}",
+    "finishedEarly": {
+      "one": "{n} day early",
+      "other": "{n} days early"
+    },
+    "onTheDay": "On the day",
+    "finishedLate": {
+      "one": "{n} day late",
+      "other": "{n} days late"
+    },
+    "dropped": "Dropped",
+    "markDone": "Mark done",
+    "markNotDone": "Mark not done",
+    "newDate": "New date",
+    "drop": "Drop it",
+    "edit": "Edit",
+    "delete": "Delete",
+    "deleteTitle": "Delete “{name}”?",
+    "deleteBody": "It will be removed from your deadlines. You can still undo right after.",
+    "moveTitle": "New date for {name}",
+    "date": "Deadline",
+    "namePlaceholder": "Tax papers, Pay rent…",
+    "errorName": "Give the deadline a name.",
+    "errorDate": "Pick a deadline date.",
+    "more": "{n} more",
+    "emptyTitle": "Nothing due yet",
+    "emptyText": "Add something that needs doing once, with a date. Momentum reminds you as it gets close.",
+    "pick": {
+      "today": "Today",
+      "tomorrow": "Tomorrow",
+      "plus3": "+3d",
+      "plus1w": "+1w"
+    }
   },
   "card": {
     "today": "today",
@@ -216,7 +273,14 @@
     "backupSaved": "Backup downloaded",
     "backupInvalid": "That file isn't a valid Momentum backup.",
     "imported": "Backup imported",
-    "erased": "All data erased"
+    "erased": "All data erased",
+    "deadlineCreated": "Added {name}",
+    "deadlineUpdated": "Updated {name}",
+    "deadlineDone": "Done · {name}",
+    "deadlineUndone": "Back on the list · {name}",
+    "deadlineDropped": "Dropped {name}",
+    "deadlineMoved": "{name} · moved to {date}",
+    "deadlineDeleted": "Deleted {name}"
   },
   "unit": {
     "one": "{amount} {unit}",
@@ -235,6 +299,11 @@
     },
     "undo": "You can undo right after, until you close the app. After that it's permanent.",
     "backupFirst": "Download a backup first",
-    "confirm": "Erase everything"
+    "confirm": "Erase everything",
+    "deadlines": {
+      "one": "{n} deadline",
+      "other": "{n} deadlines"
+    },
+    "bodyDeadlines": "{tasks}, {deadlines} and {days} will be deleted. Your theme and language stay."
   }
 }

@@ -8,17 +8,22 @@ import { esc, sharedActions } from './ui/parts.js';
 import { dashboardActions, renderDashboard } from './ui/dashboard.js';
 import { renderTaskDetail, taskActions, taskChanges, taskForms } from './ui/task.js';
 import { renderTasks } from './ui/tasks.js';
+import { deadlineActions, deadlineForms, renderDeadlines } from './ui/deadlines.js';
 import { calendarActions } from './ui/calendar.js';
 import { renderSettings, settingsActions, settingsChanges } from './ui/settings.js';
 import { initSheet, refreshSheet, sheetActions } from './ui/sheet.js';
 
-const views = { dashboard: renderDashboard, tasks: renderTasks, task: renderTaskDetail, settings: renderSettings };
+const views = {
+  dashboard: renderDashboard, tasks: renderTasks, task: renderTaskDetail, deadlines: renderDeadlines, settings: renderSettings,
+};
 const actions = {
-  ...sharedActions, ...dashboardActions, ...taskActions, ...calendarActions, ...settingsActions, ...sheetActions,
+  ...sharedActions, ...dashboardActions, ...taskActions, ...calendarActions, ...deadlineActions, ...settingsActions,
+  ...sheetActions,
   'timer-stop': stopTimer,
   undo,
 };
 const changes = { ...taskChanges, ...settingsChanges };
+const forms = { ...taskForms, ...deadlineForms };
 const THEME_COLORS = { dark: '#0a0a0b', light: '#f5f5f3' };
 
 const shownNumbers = new Map();
@@ -112,7 +117,7 @@ function onSubmit(event) {
   const form = event.target.closest('[data-form]');
   if (!form) return;
   event.preventDefault();
-  taskForms[form.dataset.form]?.(form);
+  forms[form.dataset.form]?.(form);
 }
 
 function onChange(event) {

@@ -1,10 +1,11 @@
-// Today: overall progress, the week dot matrix, reminders, today's tasks and the weekly review.
+// Today: deadlines due soon, overall progress, the week dot matrix, reminders, today's tasks and the weekly review.
 import { getData, update } from '../store.js';
 import { addDays, eachDay, isActive, todayKey, weekId, weekStart, weekday } from '../schedule.js';
 import { dayLevel, percent, periodPercents, todayStatus, weeklyReview } from '../stats.js';
 import { formatDate, t, weekdayNames } from '../i18n.js';
 import { formatDuration, formatPercent, formatValue } from '../format.js';
 import { startTimer } from '../timer.js';
+import { dueSoonRuler } from './deadlines.js';
 import { dot, dotBar, esc, icon, percentNum, quickButtons, segLine, signToggle, taskVar } from './parts.js';
 
 let period = 'week';
@@ -23,6 +24,7 @@ export function renderDashboard() {
         <h1 class="page-title">${formatDate(today, { day: 'numeric', month: 'long' })}</h1>
       </div>
     </header>
+    ${dueSoonRuler(today)}
     ${active.length ? `
       <div class="dash">
         <div class="dash-col">

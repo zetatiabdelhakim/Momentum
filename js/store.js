@@ -10,6 +10,7 @@ const freshState = () => ({
   settings: { theme: 'dark', lang: 'en', remindersEnabled: true, lastBackup: null },
   tasks: [],
   logs: {},
+  deadlines: [],
   dismissed: {},
   timer: null,
 });
@@ -38,7 +39,7 @@ function dropOldDismissals(state) {
 
 const save = () => localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
 const emit = (event) => listeners.forEach((fn) => fn(event));
-const undoableSnapshot = () => JSON.stringify({ tasks: data.tasks, logs: data.logs, timer: data.timer });
+const undoableSnapshot = () => JSON.stringify({ tasks: data.tasks, logs: data.logs, deadlines: data.deadlines, timer: data.timer });
 
 export const getData = () => data;
 export const subscribe = (fn) => listeners.add(fn);
@@ -95,12 +96,17 @@ function isValidTask(task) {
     && Array.isArray(task.days) && Array.isArray(task.pauses) && isDateKey(task.createdAt);
 }
 
+const isValidDeadline = (d) => d && typeof d.id === 'string' && typeof d.name === 'string' && isDateKey(d.due)
+  && (d.doneOn == null || isDateKey(d.doneOn));
+
 /** Returns { state, summary } for a valid backup, or null. */
 export function parseBackup(text) {
   let backup;
   try { backup = JSON.parse(text); } catch { return null; }
   if (!backup || backup.version !== SCHEMA_VERSION || !Array.isArray(backup.tasks)) return null;
   if (!backup.tasks.every(isValidTask) || typeof backup.logs !== 'object' || !backup.logs) return null;
+  const deadlines = backup.deadlines ?? []; // backups made before deadlines existed have none
+  if (!Array.isArray(deadlines) || !deadlines.every(isValidDeadline)) return null;
 
   const dates = [
     ...backup.tasks.map((t) => t.createdAt),
@@ -112,9 +118,10 @@ export function parseBackup(text) {
     settings: { ...data.settings, ...backup.settings }, // a file without settings keeps the current ones
     tasks: backup.tasks,
     logs: backup.logs,
+    deadlines: deadlines.map((d) => ({ color: 'slate', createdAt: d.due, ...d, doneOn: d.doneOn ?? null, dropped: Boolean(d.dropped) })),
     dismissed: backup.dismissed ?? {},
   };
-  return { state, summary: { tasks: backup.tasks.length, from: dates[0], to: dates.at(-1) } };
+  return { state, summary: { tasks: backup.tasks.length, deadlines: deadlines.length, from: dates[0], to: dates.at(-1) } };
 }
 
 export function replaceState(message, next) {

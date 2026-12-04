@@ -49,7 +49,7 @@ export function renderSettings() {
             <input type="file" class="sr-only" accept="application/json,.json" data-change="backup-import"></label>
         </div>
         <p class="muted small">${t('settings.lastBackup', { date: lastBackup })}</p>
-        <button class="btn btn-danger btn-erase" data-action="erase-all" ${getData().tasks.length ? '' : 'disabled'}>
+        <button class="btn btn-danger btn-erase" data-action="erase-all" ${getData().tasks.length || getData().deadlines.length ? '' : 'disabled'}>
           ${t('settings.erase')}</button>
       </section>
     </div>`;
@@ -72,32 +72,38 @@ async function importBackup(input) {
   const parsed = parseBackup(await file.text());
   if (!parsed) return notify(t('toast.backupInvalid'));
 
-  const { tasks, from, to } = parsed.summary;
+  const { tasks, deadlines, from, to } = parsed.summary;
   const range = from
     ? t('backup.range', { from: formatDate(from, { day: 'numeric', month: 'short', year: 'numeric' }), to: formatDate(to, { day: 'numeric', month: 'short', year: 'numeric' }) })
     : '';
   confirmSheet({
     title: t('backup.title'),
-    body: `${t('backup.tasks', { n: tasks })}${range ? ` · ${range}` : ''}<br>${t('backup.warning')}`,
+    body: `${t('backup.tasks', { n: tasks })}${deadlines ? `, ${t('erase.deadlines', { n: deadlines })}` : ''}${range ? ` · ${range}` : ''}<br>${t('backup.warning')}`,
     confirmLabel: t('backup.replace'),
     danger: true,
     onConfirm: () => replaceState(t('toast.imported'), parsed.state),
   });
 }
 
-/** Deletes every task and its history; theme and language stay. Undo works until the app is closed. */
+/** Deletes every task, its history and every deadline; theme and language stay. Undo works until the app is closed. */
 function eraseAll() {
-  const { tasks, logs } = getData();
+  const { tasks, logs, deadlines } = getData();
   const days = new Set(Object.values(logs).flatMap((taskLogs) => Object.keys(taskLogs))).size;
+  const counts = {
+    tasks: t('backup.tasks', { n: tasks.length }),
+    days: t('erase.days', { n: days }),
+    deadlines: t('erase.deadlines', { n: deadlines.length }),
+  };
   confirmSheet({
     title: t('erase.title'),
-    body: `${t('erase.body', { tasks: t('backup.tasks', { n: tasks.length }), days: t('erase.days', { n: days }) })}<br>${t('erase.undo')}`,
+    body: `${t(deadlines.length ? 'erase.bodyDeadlines' : 'erase.body', counts)}<br>${t('erase.undo')}`,
     extra: `<button class="btn" data-action="backup-download">${t('erase.backupFirst')}</button>`,
     confirmLabel: t('erase.confirm'),
     danger: true,
     onConfirm: () => commit(t('toast.erased'), (state) => {
       state.tasks = [];
       state.logs = {};
+      state.deadlines = [];
       state.timer = null;
     }),
   });

@@ -21,10 +21,24 @@ const ICONS = {
   stop: '<rect x="4" y="4" width="8" height="8" rx="1.5" fill="currentColor"/>',
   plus: '<path d="M8 3v10M3 8h10"/>',
   check: '<path d="m3.5 8.5 3 3 6-7"/>',
+  minus: '<path d="M4 8h8"/>',
 };
 
 export const icon = (name) =>
   `<svg class="icon" viewBox="0 0 16 16" aria-hidden="true">${ICONS[name]}</svg>`;
+
+/** The 12 round colour swatches used by the task and deadline forms. */
+export const colorField = (selected) => `
+  <fieldset class="field">
+    <legend class="field-label">${t('form.color')}</legend>
+    <div class="swatches">
+      ${COLORS.map((color) => `
+        <label class="swatch-option" style="--task: var(--c-${color})" title="${t(`colors.${color}`)}">
+          <input type="radio" name="color" value="${color}" ${color === selected ? 'checked' : ''} aria-label="${t(`colors.${color}`)}">
+          <span aria-hidden="true"></span>
+        </label>`).join('')}
+    </div>
+  </fieldset>`;
 
 /** One progress dot. `level` comes from stats.dayLevel(). */
 export function dot({ kind, ratio }, label = '') {
