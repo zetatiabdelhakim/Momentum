@@ -32,6 +32,12 @@
     "dismiss": "Dismiss",
     "reminders": "Reminders"
   },
+  "needs": {
+    "title": "Needed today",
+    "left": "{name}: {percent}%, {amount} left",
+    "done": "{name}: done",
+    "optional": "If you like"
+  },
   "tasks": {
     "new": "New task",
     "active": "Active",

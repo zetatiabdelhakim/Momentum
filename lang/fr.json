@@ -32,6 +32,12 @@
     "dismiss": "Masquer",
     "reminders": "Rappels"
   },
+  "needs": {
+    "title": "À faire aujourd’hui",
+    "left": "{name} : {percent} %, reste {amount}",
+    "done": "{name} : terminé",
+    "optional": "Si vous voulez"
+  },
   "tasks": {
     "new": "Nouvelle tâche",
     "active": "Actives",

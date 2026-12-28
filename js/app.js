@@ -28,6 +28,7 @@ const forms = { ...taskForms, ...deadlineForms };
 const THEME_COLORS = { dark: '#0a0a0b', light: '#f5f5f3' };
 
 const shownNumbers = new Map();
+const shownFills = new Map();
 let shownRoute = '';
 let shownDay = todayKey();
 let toastTimer = null;
@@ -60,6 +61,7 @@ function render() {
     view.querySelector(`[data-key="${focusKey}"]`)?.focus();
   }
   animateChangedNumbers(view);
+  animateChangedFills(view);
 }
 
 /** Numbers that changed since the last render get a short lift. */
@@ -68,6 +70,19 @@ function animateChangedNumbers(root) {
     const before = shownNumbers.get(el.dataset.num);
     if (before !== undefined && before !== el.textContent) el.classList.add('bump');
     shownNumbers.set(el.dataset.num, el.textContent);
+  });
+}
+
+/** Batteries fill from the last level shown; the first time, from empty. */
+function animateChangedFills(root) {
+  root.querySelectorAll('[data-fill]').forEach((el) => {
+    const before = shownFills.get(el.dataset.fill);
+    const now = el.style.height;
+    if (before !== now) {
+      el.style.setProperty('--from', before ?? '0%');
+      el.classList.add(before === undefined ? 'is-first' : 'is-rising');
+    }
+    shownFills.set(el.dataset.fill, now);
   });
 }
 

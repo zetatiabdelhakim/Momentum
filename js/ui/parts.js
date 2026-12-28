@@ -69,6 +69,18 @@ export function segLine(value, count = 12) {
   return `<div class="segline${value > 100 ? ' is-over' : ''}" aria-hidden="true">${segments}</div>`;
 }
 
+/** A battery whose liquid rises to `value` (0 to 100). `key` lets the app animate from the last level shown. */
+export function battery(value, key) {
+  const full = value >= 100;
+  const wave = value > 0 && !full
+    ? '<svg viewBox="0 0 80 6" preserveAspectRatio="none"><path d="M0 3Q10 0 20 3T40 3T60 3T80 3V6H0Z"/></svg>' : '';
+  return `
+    <span class="battery${full ? ' is-full' : ''}" aria-hidden="true">
+      <span class="battery-in"><span class="liquid" data-fill="${key}" style="height:${value.toFixed(1)}%">${wave}</span></span>
+      <span class="battery-text num">${full ? icon('check') : `${formatPercent(value)}<span class="pct-sign">%</span>`}</span>
+    </span>`;
+}
+
 /** '67%' with a quieter percent sign. `key` lets the app animate the number when it changes. */
 export function percentNum(value, key, extraClass = '') {
   const sign = value === null ? '' : '<span class="pct-sign">%</span>';

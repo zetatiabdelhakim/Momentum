@@ -124,6 +124,101 @@
 .empty .dotbar i { background: var(--dot-empty); }
 .empty .dotbar i:first-child { background: var(--accent); }
 
+/* ---------- Today: the battery row ---------- */
+
+.needs { display: grid; gap: var(--s-4); padding: var(--s-1) 0; }
+.need-row { display: grid; grid-template-columns: repeat(var(--cols), minmax(0, 1fr)); gap: var(--s-4) var(--s-2); }
+@media (min-width: 480px) { .need-row { grid-template-columns: repeat(var(--cols-wide), minmax(0, 1fr)); } }
+.need {
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  gap: var(--s-2);
+  width: 100%;
+  height: 100%;
+  border-radius: var(--r-m);
+}
+.need:active .battery { transform: scale(0.95); }
+.need-name {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  max-width: 100%;
+  overflow: hidden;
+  color: var(--text-2);
+  font-size: var(--fs-micro);
+  line-height: 1.3;
+  text-align: center;
+  overflow-wrap: anywhere;
+  -webkit-hyphens: auto;
+  hyphens: auto;
+}
+
+.battery {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 100%;
+  max-width: 56px;
+  height: 68px;
+  margin-top: 6px;
+  border-radius: var(--r-m);
+  background: var(--surface-2);
+  box-shadow: inset 0 0 0 1px var(--line-strong);
+  transition: transform var(--t-fast) var(--ease);
+}
+.battery::before {
+  content: "";
+  position: absolute;
+  bottom: calc(100% + 2px);
+  width: 34%;
+  height: 4px;
+  border-radius: 2px;
+  background: var(--line-strong);
+}
+.battery.is-full::before { background: var(--task); }
+.battery-in { position: absolute; inset: 0; overflow: hidden; border-radius: inherit; }
+.liquid {
+  --liquid: color-mix(in srgb, var(--task) 48%, var(--surface-2));
+  position: absolute;
+  inset: auto 0 0;
+  background: var(--liquid);
+}
+.is-full .liquid { --liquid: var(--task); }
+.liquid svg { position: absolute; bottom: calc(100% - 1px); left: 0; width: 200%; height: 6px; fill: var(--liquid); }
+.liquid.is-first, .liquid.is-rising { animation: rise 900ms var(--ease-out) backwards; }
+.liquid.is-first svg, .liquid.is-rising svg { animation: wave 900ms linear 2; }
+@media (prefers-reduced-motion: no-preference) { .liquid.is-first { animation-delay: 350ms; } } /* after the splash */
+@keyframes rise { from { height: var(--from); } }
+@keyframes wave { to { transform: translateX(-50%); } }
+.battery-text { position: relative; font-size: var(--fs-s); font-weight: 600; }
+.battery-text .pct-sign { margin: 0; color: inherit; font-size: 0.85em; vertical-align: baseline; }
+.battery-text .icon { display: block; width: 18px; height: 18px; }
+.is-full .battery-text { color: var(--bg); }
+
+.need-optional, .need-optional ul { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-2); min-width: 0; }
+.need-optional li { min-width: 0; max-width: 100%; }
+.need-chip {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 100%;
+  min-height: 36px;
+  padding: 0 var(--s-3);
+  border: 1px dashed var(--line-strong);
+  border-radius: var(--r-s);
+  color: var(--text-2);
+  font-size: var(--fs-s);
+  white-space: nowrap;
+}
+.need-chip:hover { background: var(--press); }
+.need-chip-name { overflow: hidden; text-overflow: ellipsis; }
+.need-chip .num { color: var(--text-3); }
+
+.task-card.is-found { animation: found 1.6s var(--ease-out); }
+.task-card:focus:not(:focus-visible) { outline: none; }
+@keyframes found { 0%, 45% { border-color: var(--task); } }
+
 /* week dot matrix */
 .matrix { display: grid; gap: 2px; }
 .mx-row {

@@ -6,7 +6,7 @@ import {
 } from '../js/schedule.js';
 import {
   dayLevel, done, expected, overallPercent, periodPercents, taskPercent,
-  taskPeriodPercents, todayStatus, weekDeficit, weeklyReview,
+  needColumns, taskPeriodPercents, todayNeeds, todayStatus, weekDeficit, weeklyReview,
 } from '../js/stats.js';
 import { formatFraction } from '../js/format.js';
 
@@ -192,4 +192,57 @@ test('weekly task: an empty past day is a neutral off dot', () => {
   const t = task({ schedule: 'weekly', target: 140 });
   assert.equal(dayLevel(t, {}, '2026-11-24', '2026-11-26').kind, 'off');
   assert.equal(dayLevel(t, logsFor('t', [['2026-11-24', 30]]), '2026-11-24', '2026-11-26').kind, 'day');
+});
+
+/* ---------- Today: the battery row ---------- */
+
+const MON = '2026-11-23';
+const SAT = '2026-11-28';
+const SUN = '2026-11-29';
+const weekly = (overrides) => task({ id: 'w', schedule: 'weekly', target: 180, ...overrides });
+
+test('needs: daily tasks scheduled today, with how full they are', () => {
+  const rest = task({ id: 'rest', days: [2] });
+  const { needs, optional } = todayNeeds([task(), rest], logsFor('t', [[MON, 15]]), MON);
+  assert.deepEqual(needs.map((n) => [n.task.id, n.percent, n.left]), [['t', 25, 45]]);
+  assert.deepEqual(optional, []);
+});
+
+test('needs: a finished daily task stays, full, and never above 100', () => {
+  const { needs } = todayNeeds([task()], logsFor('t', [[MON, 90]]), MON);
+  assert.deepEqual([needs[0].percent, needs[0].left], [100, 0]);
+});
+
+test('needs: a weekly task is only a suggestion until Sunday', () => {
+  const logs = logsFor('w', [['2026-11-24', 90]]);
+  const saturday = todayNeeds([weekly()], logs, SAT);
+  assert.deepEqual(saturday.needs, []);
+  assert.equal(saturday.optional.length, 1);
+  near(saturday.optional[0].amount, 45);
+
+  const sunday = todayNeeds([weekly()], logs, SUN);
+  assert.deepEqual(sunday.optional, []);
+  near(sunday.needs[0].percent, 50);
+  near(sunday.needs[0].left, 90);
+});
+
+test('needs: the suggestion goes away once today’s share is logged', () => {
+  const { optional } = todayNeeds([weekly()], logsFor('w', [[SAT, 90]]), SAT);
+  assert.deepEqual(optional, []);
+});
+
+test('needs: on Sunday a week finished earlier is left out, one finished today stays full', () => {
+  assert.deepEqual(todayNeeds([weekly()], logsFor('w', [[SAT, 180]]), SUN).needs, []);
+  const { needs } = todayNeeds([weekly()], logsFor('w', [[SAT, 100], [SUN, 80]]), SUN);
+  assert.deepEqual([needs[0].percent, needs[0].left], [100, 0]);
+});
+
+test('needs: paused tasks are left out', () => {
+  const paused = { pauses: [{ from: SAT, to: null }] };
+  assert.deepEqual(todayNeeds([task(paused), weekly(paused)], {}, SUN), { needs: [], optional: [] });
+});
+
+test('battery columns: one row while it fits, then balanced rows', () => {
+  assert.deepEqual([1, 4, 5, 6, 7, 8, 9, 10, 11, 12].map((n) => needColumns(n, 5)), [1, 4, 5, 3, 4, 4, 5, 5, 4, 4]);
+  assert.equal(needColumns(8, 8), 8);
 });

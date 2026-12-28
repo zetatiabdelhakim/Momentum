@@ -1,14 +1,14 @@
-// Today: deadlines due soon, a backup reminder, overall progress, the week dot matrix, reminders, today's tasks and the weekly review.
+// Today: deadlines due soon, a backup reminder, overall progress, the battery row, the week dot matrix, reminders, today's tasks and the weekly review.
 import { getData, update } from '../store.js';
 import { addDays, eachDay, isActive, toKey, todayKey, weekId, weekStart, weekday } from '../schedule.js';
 import { needsBackup } from '../backup.js';
 import { daysUntil } from '../deadlines.js';
-import { dayLevel, percent, periodPercents, todayStatus, weeklyReview } from '../stats.js';
+import { dayLevel, needColumns, percent, periodPercents, todayNeeds, todayStatus, weeklyReview } from '../stats.js';
 import { formatDate, t, weekdayNames } from '../i18n.js';
-import { formatDuration, formatPercent, formatValue } from '../format.js';
+import { formatDuration, formatPercent, formatValue, formatWithUnit } from '../format.js';
 import { startTimer } from '../timer.js';
 import { dueSoonRuler } from './deadlines.js';
-import { dot, dotBar, esc, icon, percentNum, quickButtons, segLine, signToggle, taskVar } from './parts.js';
+import { battery, dot, dotBar, esc, icon, percentNum, quickButtons, segLine, signToggle, taskVar } from './parts.js';
 
 let period = 'week';
 
@@ -32,6 +32,7 @@ export function renderDashboard() {
       <div class="dash">
         <div class="dash-col">
           ${overallCard(active, logs, today)}
+          ${needsRow(forToday, logs, today)}
           ${weekCard(active, logs, today)}
           ${reviewCard(active, logs, today)}
         </div>
@@ -67,6 +68,29 @@ function overallCard(active, logs, today) {
       ${dotBar(soFar)}
       <p class="muted small num">${t(`dashboard.whole.${period}`, { value: formatPercent(whole) })}</p>
       <p class="caption">${t('dashboard.capCaption')}</p>
+    </section>`;
+}
+
+/** One battery per task needed today; weekly tasks sit under them as suggestions. Tapping one goes to its card. */
+function needsRow(tasks, logs, today) {
+  const { needs, optional } = todayNeeds(tasks, logs, today);
+  if (!needs.length && !optional.length) return '';
+  const cells = needs.map(({ task, percent: value, left }) => `
+    <li><button class="need" data-action="show-task" data-task="${task.id}" data-key="need-${task.id}" style="${taskVar(task)}"
+      aria-label="${esc(left
+        ? t('needs.left', { name: task.name, percent: formatPercent(value), amount: formatWithUnit(task, left) })
+        : t('needs.done', { name: task.name }))}">
+      ${battery(value, task.id)}
+      <span class="need-name">${esc(task.name)}</span>
+    </button></li>`).join('');
+  const chips = optional.map(({ task, amount }) => `
+    <li><button class="need-chip" data-action="show-task" data-task="${task.id}" data-key="need-${task.id}">
+      <span class="need-chip-name">${esc(task.name)}</span><span class="num">${formatWithUnit(task, amount)}</span>
+    </button></li>`).join('');
+  return `
+    <section class="needs" style="order:1; --cols:${needColumns(needs.length, 5)}; --cols-wide:${needColumns(needs.length, 7)}" aria-label="${t('needs.title')}">
+      ${cells ? `<ul class="need-row">${cells}</ul>` : ''}
+      ${chips ? `<div class="need-optional"><span class="muted small">${t('needs.optional')}</span><ul>${chips}</ul></div>` : ''}
     </section>`;
 }
 
@@ -177,7 +201,7 @@ function taskCard(task, s, good, today) {
   }
 
   return `
-    <article class="task-card${good ? ' is-good' : ''}" style="${taskVar(task)}">
+    <article class="task-card${good ? ' is-good' : ''}" id="card-${task.id}" tabindex="-1" style="${taskVar(task)}">
       <div class="tc-head">
         <a class="tc-name" href="#/task/${task.id}"><span class="swatch" aria-hidden="true"></span>${esc(task.name)}</a>
         <div class="tc-pct">${percentNum(pct, `tc-${task.id}`)}
@@ -234,6 +258,16 @@ function reviewCard(active, logs, today) {
 
 export const dashboardActions = {
   period: (el) => { period = el.dataset.period; return true; },
+  'show-task': (el) => {
+    const card = document.getElementById(`card-${el.dataset.task}`);
+    if (!card) return;
+    const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    card.scrollIntoView({ behavior: calm ? 'auto' : 'smooth', block: 'center' });
+    card.focus({ preventScroll: true });
+    card.classList.remove('is-found');
+    void card.offsetWidth; // restart the highlight
+    card.classList.add('is-found');
+  },
   'timer-start': (el) => startTimer(getData().tasks.find((task) => task.id === el.dataset.task)),
   'dismiss-reminder': (el) => update((state) => {
     const id = weekId(todayKey());

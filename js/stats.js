@@ -118,6 +118,38 @@ export function todayStatus(task, logs, today) {
 }
 
 /**
+ * The battery row on Today.
+ * needs: daily tasks scheduled today, plus on Sunday the weekly goals still open that morning.
+ * optional: on the other days, weekly tasks with a suggested amount for today.
+ * Finished needs stay at 100 so the row shows the day filling up.
+ */
+export function todayNeeds(tasks, logs, today) {
+  const needs = [];
+  const optional = [];
+  tasks.filter((task) => !task.archived && isActive(task, today)).forEach((task) => {
+    const s = todayStatus(task, logs, today);
+    if (task.schedule === 'daily') {
+      if (s.scheduledToday) needs.push(need(task, s.doneToday, task.target));
+    } else if (today !== weekEnd(today)) {
+      if (s.suggestToday) optional.push({ task, amount: s.suggestToday });
+    } else if (s.weekExpected - (s.weekDone - s.doneToday) > EPSILON) {
+      needs.push(need(task, s.weekDone, s.weekExpected));
+    }
+  });
+  return { needs, optional };
+}
+
+function need(task, doneAmount, target) {
+  const left = target - doneAmount;
+  if (left <= EPSILON) return { task, percent: 100, left: 0 };
+  // Never rounds up to "100%" while something is left.
+  return { task, percent: Math.min(99, percent(doneAmount, target)), left };
+}
+
+/** Columns for `count` batteries with at most `max` per row: 6 becomes 3 + 3, not 5 + 1. */
+export const needColumns = (count, max) => (count <= max ? count : Math.ceil(count / Math.ceil(count / max)));
+
+/**
  * How full one day's dot is.
  * kind: 'before' (pre-creation), 'paused', 'future', 'off' (unscheduled or weekly, nothing logged), 'day'.
  * ratio: logged ÷ that day's share (per-week tasks use target ÷ 7), uncapped.

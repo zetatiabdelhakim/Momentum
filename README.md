@@ -61,6 +61,7 @@ tests/                  edge cases for the maths, the deadlines and the backup r
 - **Task %** = done ÷ expected, never capped. **Overall %** averages the tasks with each one capped at 100%.
 - **So far** counts expected amounts up to today; **whole** counts the full week, month or year.
 - **Behind** (per-day tasks only) = what earlier days asked for minus what was logged on them. Today's log first covers today's own share; any surplus pays back earlier days. A per-week task is never "behind": it shows what is left this week and a suggested share for today.
+- **Battery row** (Today, under Overall progress): one battery per daily task scheduled today, filled by what is logged; a full one shows a check. Weekly tasks sit below as suggestions ("If you like"). On Sunday, weekly goals still open that morning become batteries showing the week so far. Tapping one jumps to its card.
 - **Deadlines** are separate one-shot tasks and never count toward any percentage. On Today, the "Due soon" ruler shows late ones and those due today or in the next 2 days, at most 4 per day (3 and a "+N" when there are more).
 - **Repeating deadlines** (weekly, monthly, yearly) create their next one when marked done or dropped. A monthly one keeps its day: the 31st falls on the 28th in February and goes back to the 31st in March. Marking it not done removes that next one again if it is still open.
 - **Done** shows the last 30 days; older finished deadlines are behind "Show older".
