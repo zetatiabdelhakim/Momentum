@@ -22,6 +22,7 @@ The progress maths lives in small pure modules (`js/schedule.js`, `js/stats.js`,
 node --test tests/stats.test.mjs
 node --test tests/deadlines.test.mjs
 node --test tests/backup.test.mjs
+node --test tests/plans.test.mjs
 ```
 
 ## Project layout
@@ -36,22 +37,24 @@ css/  tokens.css        colours, type, spacing, both themes
       views.css         layout and screens
 js/   app.js            boot, routing, rendering, event delegation
       store.js          state, localStorage, undoable commits, backup
-      schedule.js       local dates and which days a task asks for
+      schedule.js       local dates, what a task asks for each day, its past targets
+      amounts.js        the amounts to choose from: quick buttons, steps (pure)
+      migrate.js        brings older data up to date, checks imported tasks (pure)
       stats.js          percentages, behind, weekly review (pure)
       deadlines.js      deadline status, countdowns, repeats, the Today ruler (pure)
       backup.js         when to show the backup reminder (pure)
-      format.js         minutes → "1h 10m", twelfths → "1 ¾"
+      format.js         minutes → "1h 10m", 24ths → "1 ¾"
       i18n.js           language files, Intl dates and numbers
       undo.js           the last 20 changes
       timer.js          focus timer
-      ui/               dashboard, task detail, tasks list, calendar, deadlines, settings, sheet,
+      ui/               dashboard, task detail, its form (planfields), tasks list, calendar, deadlines, settings, sheet,
                         select mode, shared parts
 lang/ en.json fr.json   all UI text
 icons/                  logo (SVG) and generated PNG icons
 tools/make-icons.mjs    renders the PNG icons from icons/icon.svg
 tools/make-demo-data.mjs  writes the demo backups in demo/
 demo/                   two demo backups to import
-tests/                  edge cases for the maths, the deadlines and the backup reminder
+tests/                  edge cases for the maths, targets, deadlines and the backup reminder
 ```
 
 ## How progress is counted
@@ -61,13 +64,17 @@ tests/                  edge cases for the maths, the deadlines and the backup r
 - **Task %** = done ÷ expected, never capped. **Overall %** averages the tasks with each one capped at 100%.
 - **So far** counts expected amounts up to today; **whole** counts the full week, month or year.
 - **Behind** (per-day tasks only) = what earlier days asked for minus what was logged on them. Today's log first covers today's own share; any surplus pays back earlier days. A per-week task is never "behind": it shows what is left this week and a suggested share for today.
+- **Day by day**: a per-day task can ask for a different amount each weekday; 0 is a day off. Seven equal days are saved as one target.
+- **Changing a target** never rewrites the past. A per-day target counts from today, a weekly goal from this Monday; earlier days keep the target they had (`task.past`).
+- **Quick buttons**: each task has 1 to 6, picked from a fixed list. `task.quick` is null while it uses the usual six.
 - **Battery row** (Today, under Overall progress): one battery per daily task scheduled today, filled by what is logged; a full one shows a check. Weekly tasks sit below as suggestions ("If you like"). On Sunday, weekly goals still open that morning become batteries showing the week so far. Tapping one jumps to its card.
 - **Deadlines** are separate one-shot tasks and never count toward any percentage. On Today, the "Due soon" ruler shows late ones and those due today or in the next 2 days, at most 4 per day (3 and a "+N" when there are more).
+- **Deadlines with a time** count down in hours and minutes on their last day and are late once the time has passed. All-day ones are late the next day. The app can't send a notification while it is closed.
 - **Repeating deadlines** (weekly, monthly, yearly) create their next one when marked done or dropped. A monthly one keeps its day: the 31st falls on the 28th in February and goes back to the 31st in March. Marking it not done removes that next one again if it is still open.
 - **Done** shows the last 30 days; older finished deadlines are behind "Show older".
 - **Select** (next to New on Deadlines and Tasks) picks rows from one section at a time; **Select all** picks every row of that section. Tasks can only be deleted from Archived, as everywhere else in the app.
 - **Backup** always uses the file name `momentum-backup.json`. On a phone it opens the share sheet, so "Save to Files" can replace the previous file. Today shows a reminder after 30 days without a backup (or after a week of use with none); "Later" hides it for 7 days.
-- Fraction amounts are stored as whole twelfths (¼ = 3, ⅓ = 4, ½ = 6, 1 = 12), so sums are exact.
+- Fraction amounts are stored as whole 24ths (⅛ = 3, ¼ = 6, ⅓ = 8, ½ = 12, 1 = 24), so sums are exact. Data and backups from version 1 used 12ths; they are converted when read.
 
 ## Demo data
 

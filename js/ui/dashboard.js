@@ -181,18 +181,18 @@ function todaySection(tasks, logs, today) {
 }
 
 const isAllGood = (task, s) => !s.deficit
-  && (task.schedule === 'daily' ? !s.scheduledToday || s.doneToday >= task.target : !s.suggestToday);
+  && (task.schedule === 'daily' ? !s.scheduledToday || s.doneToday >= s.targetToday : !s.suggestToday);
 
 function taskCard(task, s, good, today) {
   const daily = task.schedule === 'daily';
   const showToday = daily && s.scheduledToday;
-  const pct = showToday ? percent(s.doneToday, task.target) : s.weekPercent;
+  const pct = showToday ? percent(s.doneToday, s.targetToday) : s.weekPercent;
   const behind = behindText(task, s, 'behind');
 
   let main;
   let sub = '';
   if (showToday) {
-    main = `${formatValue(task, s.doneToday)} <span class="of">/ ${formatValue(task, task.target)}</span>`;
+    main = `${formatValue(task, s.doneToday)} <span class="of">/ ${formatValue(task, s.targetToday)}</span>`;
   } else if (daily) {
     main = t('card.restDay');
   } else {

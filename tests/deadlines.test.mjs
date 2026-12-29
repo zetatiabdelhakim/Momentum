@@ -2,8 +2,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  daysUntil, deadlineStatus, finishDelta, groupDeadlines, monogram, monthMarks, nextDue, rulerSlots, slotTiles,
-  splitFinished,
+  daysUntil, deadlineStatus, finishDelta, groupDeadlines, minutesLate, minutesUntil, monogram, monthMarks, nextDue,
+  rulerSlots, slotTiles, splitFinished,
 } from '../js/deadlines.js';
 
 const TODAY = '2026-12-04';
@@ -92,4 +92,33 @@ test('month marks: grouped by due day, only that month', () => {
   const marks = monthMarks(list, '2026-12-01');
   assert.deepEqual([...marks.keys()], ['2026-12-04', '2026-12-20']);
   assert.deepEqual(marks.get('2026-12-04').map((d) => d.id), ['a', 'b']);
+});
+
+/* ---------- deadlines with a time ---------- */
+
+test('a timed deadline is late once its time has passed; an all-day one lasts the whole day', () => {
+  const timed = dl('a', TODAY, { time: '18:00' });
+  assert.equal(deadlineStatus(timed, TODAY, '17:59'), 'upcoming');
+  assert.equal(deadlineStatus(timed, TODAY, '18:00'), 'late');
+  assert.equal(deadlineStatus(dl('b', TODAY), TODAY, '23:59'), 'upcoming');
+  assert.equal(deadlineStatus(dl('c', '2026-12-05', { time: '08:00' }), TODAY, '23:59'), 'upcoming');
+  assert.equal(deadlineStatus({ ...timed, doneOn: TODAY }, TODAY, '19:00'), 'done');
+});
+
+test('minutes until, and how late it was finished on the day', () => {
+  const timed = dl('a', TODAY, { time: '18:00' });
+  assert.equal(minutesUntil(timed, '15:20'), 160);
+  assert.equal(minutesUntil(timed, '19:30'), -90);
+  assert.equal(minutesLate({ ...timed, doneOn: TODAY, doneTime: '18:45' }), 45);
+  assert.equal(minutesLate({ ...timed, doneOn: TODAY, doneTime: '17:00' }), 0);
+  assert.equal(minutesLate({ ...timed, doneOn: '2026-12-05', doneTime: '19:00' }), 0); // counted in days instead
+  assert.equal(minutesLate(dl('b', TODAY, { doneOn: TODAY })), 0);
+});
+
+test('timed deadlines sort by time, before all-day ones, and move to late on the ruler', () => {
+  const list = [dl('all-day', TODAY), dl('evening', TODAY, { time: '20:00' }), dl('morning', TODAY, { time: '09:00' })];
+  const { late, upcoming } = groupDeadlines(list, TODAY, '12:00');
+  assert.deepEqual([late, upcoming].map((g) => g.map((d) => d.id)), [['morning'], ['evening', 'all-day']]);
+  const slots = rulerSlots(list, TODAY, '12:00');
+  assert.deepEqual(slots.slice(0, 2).map((s) => s.items.map((d) => d.id)), [['morning'], ['evening', 'all-day']]);
 });

@@ -1,8 +1,10 @@
 // Writes two demo backups to demo/, dated around today so every scenario shows up right away.
 // Usage: node tools/make-demo-data.mjs   then import a file from Settings → Import backup.
+// Amounts below are written the version 1 way (fractions in 12ths) and brought up to date by migrate().
 // The files carry no settings, so importing keeps your theme and language. Both include deadlines.
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
+import { migrate } from '../js/migrate.js';
 import { addDays, addMonths, eachDay, todayKey, weekStart, weekday } from '../js/schedule.js';
 
 const today = todayKey();
@@ -55,7 +57,8 @@ const monthly = (due) => ({ repeat: 'month', repeatDay: Number(due.slice(8)) });
 
 function steady() {
   const tasks = [
-    task('piano', { name: 'Piano', color: 'slate', type: 'time', target: 30, schedule: 'daily', createdAt: ago(120) }),
+    // Twice as long at the weekend, with four quick buttons of its own.
+    task('piano', { name: 'Piano', color: 'slate', type: 'time', target: 60, dayTargets: [30, 30, 30, 30, 30, 60, 60], quick: [10, 15, 30, 60], schedule: 'daily', createdAt: ago(120) }),
     task('reading', { name: 'Reading', color: 'sand', type: 'fraction', unit: 'chapter', target: 12, schedule: 'daily', days: WEEKDAYS, createdAt: ago(110) }),
     task('running', { name: 'Running', color: 'sage', type: 'time', target: 150, schedule: 'weekly', createdAt: ago(100) }),
     task('writing', { name: 'Writing', color: 'lavender', type: 'fraction', unit: 'page', target: 60, schedule: 'weekly', createdAt: ago(90) }),
@@ -87,7 +90,7 @@ function steady() {
     setDay(logs.writing, day, i % 2 ? 0 : 24);
   });
   const deadlines = [
-    deadline('rent', 'Pay rent', 'ocean', today, monthly(today)),
+    deadline('rent', 'Pay rent', 'ocean', today, { ...monthly(today), time: '18:00' }),
     deadline('gift', 'Gift for Sara', 'lavender', addDays(today, 2)),
     deadline('passport', 'Renew passport', 'stone', addDays(today, 9), { note: 'Bring the old passport + 2 photos' }),
     deadline('dentist', 'Book dentist', 'sage', addDays(today, 1), { doneOn: ago(1) }),
@@ -183,7 +186,7 @@ function catchUp() {
 
 const outDir = join(resolve(import.meta.dirname, '..'), 'demo');
 mkdirSync(outDir, { recursive: true });
-for (const [name, data] of [['momentum-demo-steady.json', steady()], ['momentum-demo-catch-up.json', catchUp()]]) {
+for (const [name, data] of [['momentum-demo-steady.json', migrate(steady())], ['momentum-demo-catch-up.json', migrate(catchUp())]]) {
   writeFileSync(join(outDir, name), `${JSON.stringify({ ...data, exportedAt: new Date().toISOString() }, null, 2)}\n`);
   console.log(`demo/${name}  ${data.tasks.length} tasks, ${data.deadlines.length} deadlines`);
 }

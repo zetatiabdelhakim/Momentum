@@ -1,6 +1,6 @@
 // Offline support: every app file is cached on install and served cache-first.
 // Bump VERSION whenever a file changes so clients pick up the new set.
-const VERSION = 'momentum-v9';
+const VERSION = 'momentum-v10';
 
 const FILES = [
   './',
@@ -15,6 +15,8 @@ const FILES = [
   'js/stats.js',
   'js/schedule.js',
   'js/i18n.js',
+  'js/amounts.js',
+  'js/migrate.js',
   'js/format.js',
   'js/undo.js',
   'js/timer.js',
@@ -23,6 +25,7 @@ const FILES = [
   'js/ui/parts.js',
   'js/ui/dashboard.js',
   'js/ui/task.js',
+  'js/ui/planfields.js',
   'js/ui/tasks.js',
   'js/ui/calendar.js',
   'js/ui/deadlines.js',

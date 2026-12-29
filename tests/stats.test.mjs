@@ -153,15 +153,18 @@ test('per-week task: left this week and suggested share for today', () => {
   near(after.suggestToday, 10);
 });
 
-test('fractions are exact in twelfths: ⅓ + ⅓ + ⅓ = 1', () => {
-  const t = task({ type: 'fraction', target: 12 });
-  const logs = logsFor('t', [['2026-11-23', 4 + 4 + 4]]);
-  assert.equal(done(t, logs, '2026-11-23', '2026-11-23'), 12);
+test('fractions are exact in 24ths: ⅓ + ⅓ + ⅓ = 1', () => {
+  const t = task({ type: 'fraction', target: 24 });
+  const logs = logsFor('t', [['2026-11-23', 8 + 8 + 8]]);
+  assert.equal(done(t, logs, '2026-11-23', '2026-11-23'), 24);
   assert.equal(taskPercent(t, logs, '2026-11-23', '2026-11-23'), 100);
-  assert.equal(formatFraction(4 + 4 + 4), '1');
-  assert.equal(formatFraction(12 + 9), '1 ¾');
-  assert.equal(formatFraction(24 + 4), '2 ⅓');
-  assert.equal(formatFraction(3), '¼');
+  assert.equal(formatFraction(8 + 8 + 8), '1');
+  assert.equal(formatFraction(24 + 18), '1 ¾');
+  assert.equal(formatFraction(48 + 8), '2 ⅓');
+  assert.equal(formatFraction(6), '¼');
+  assert.equal(formatFraction(3), '⅛');
+  assert.equal(formatFraction(21), '⅞');
+  assert.equal(formatFraction(7), '7⁄24');
 });
 
 test('weekly review appears on Sunday and Monday only', () => {

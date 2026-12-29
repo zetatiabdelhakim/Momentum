@@ -2,7 +2,8 @@
 import { commit, getData, getEntry, setEntry } from '../store.js';
 import { todayKey } from '../schedule.js';
 import { formatDate, t } from '../i18n.js';
-import { QUICK_AMOUNTS, formatPercent, formatQuickAmount, formatValue } from '../format.js';
+import { quickAmounts } from '../amounts.js';
+import { formatPercent, formatQuickAmount, formatValue } from '../format.js';
 
 export const COLORS = [
   'slate', 'ocean', 'teal', 'sage', 'moss', 'sand', 'ochre', 'clay', 'rose', 'plum', 'lavender', 'stone',
@@ -98,14 +99,15 @@ export function signToggle(scope) {
       aria-pressed="${subtracting.has(scope)}" aria-label="${t('quick.toggle')}" title="${t('quick.toggle')}">±</button>`;
 }
 
-/** Six one-tap amounts. In subtract mode they read "−10m". */
+/** The task's one-tap amounts (1 to 6). In subtract mode they read "−10m". */
 export function quickButtons(task, date, scope) {
   const minus = subtracting.has(scope);
-  const chips = QUICK_AMOUNTS[task.type].map((amount) => `
+  const amounts = quickAmounts(task);
+  const chips = amounts.map((amount) => `
     <button class="chip" data-action="quick" data-task="${task.id}" data-date="${date}"
       data-amount="${minus ? -amount : amount}" data-key="q-${scope}-${amount}">
       ${minus ? '−' : ''}${formatQuickAmount(task, amount)}</button>`).join('');
-  return `<div class="quick${minus ? ' is-minus' : ''}">${chips}</div>`;
+  return `<div class="quick is-${task.type}${minus ? ' is-minus' : ''}" style="--n:${amounts.length}">${chips}</div>`;
 }
 
 function logAmount(taskId, date, amount) {

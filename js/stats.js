@@ -1,6 +1,6 @@
 // Pure progress maths. Every function takes `today` explicitly so it is easy to test.
 import {
-  addDays, eachDay, expectedOn, isActive, isScheduled, monthEnd, monthStart,
+  addDays, eachDay, expectedOn, isActive, isScheduled, monthEnd, monthStart, planOn, targetOn,
   weekEnd, weekId, weekStart, weekday, yearEnd, yearStart,
 } from './schedule.js';
 
@@ -73,8 +73,9 @@ export function taskPeriodPercents(task, logs, period, today, anchor = today) {
 export function weekDeficit(task, logs, today) {
   const start = weekStart(today);
   if (start === today) return 0;
-  const yesterday = addDays(today, -1);
-  const owed = expected(task, start, yesterday) - done(task, logs, start, yesterday);
+  // Days from before a switch to "per day" belonged to a weekly goal, so they owe nothing.
+  const days = eachDay(start, addDays(today, -1)).filter((key) => planOn(task, key).schedule === 'daily');
+  const owed = sum(days.map((key) => expectedOn(task, key) - logValue(logs, task, key)));
   const surplusToday = Math.max(0, logValue(logs, task, today) - expectedOn(task, today));
   const deficit = owed - surplusToday;
   return deficit > EPSILON ? deficit : 0;
@@ -84,7 +85,7 @@ export function weekDeficit(task, logs, today) {
 export function shortDays(task, logs, today) {
   if (task.schedule !== 'daily') return [];
   return eachDay(weekStart(today), addDays(today, -1))
-    .filter((key) => expectedOn(task, key) > 0 && logValue(logs, task, key) < task.target);
+    .filter((key) => planOn(task, key).schedule === 'daily' && logValue(logs, task, key) < expectedOn(task, key));
 }
 
 /** Everything a task card needs to describe today. */
@@ -96,7 +97,7 @@ export function todayStatus(task, logs, today) {
   // A weekly goal can be met on any day, so it is never "behind"; only the suggestion guides it.
   const deficit = task.schedule === 'daily' ? weekDeficit(task, logs, today) : 0;
   const missed = shortDays(task, logs, today);
-  const wholeSessions = missed.length > 0 && Math.abs(deficit - missed.length * task.target) < EPSILON;
+  const wholeSessions = missed.length > 0 && Math.abs(deficit - sum(missed.map((key) => expectedOn(task, key)))) < EPSILON;
   const doneToday = logValue(logs, task, today);
   const left = Math.max(0, weekExpected - weekDone);
   // Today's fair share of what was left this morning, minus what is already logged today.
@@ -106,6 +107,7 @@ export function todayStatus(task, logs, today) {
 
   return {
     scheduledToday: task.schedule === 'daily' && isScheduled(task, today) && isActive(task, today),
+    targetToday: task.schedule === 'daily' ? targetOn(task, today) : 0,
     doneToday,
     weekDone,
     weekExpected,
@@ -129,7 +131,7 @@ export function todayNeeds(tasks, logs, today) {
   tasks.filter((task) => !task.archived && isActive(task, today)).forEach((task) => {
     const s = todayStatus(task, logs, today);
     if (task.schedule === 'daily') {
-      if (s.scheduledToday) needs.push(need(task, s.doneToday, task.target));
+      if (s.scheduledToday) needs.push(need(task, s.doneToday, s.targetToday));
     } else if (today !== weekEnd(today)) {
       if (s.suggestToday) optional.push({ task, amount: s.suggestToday });
     } else if (s.weekExpected - (s.weekDone - s.doneToday) > EPSILON) {
@@ -157,11 +159,13 @@ export const needColumns = (count, max) => (count <= max ? count : Math.ceil(cou
 export function dayLevel(task, logs, key, today) {
   if (key < task.createdAt) return { kind: 'before', ratio: 0 };
   const value = logValue(logs, task, key);
-  const share = task.schedule === 'weekly' ? task.target / 7 : task.target;
+  const plan = planOn(task, key);
+  const weekly = plan.schedule === 'weekly';
+  const share = weekly ? plan.target / 7 : targetOn(task, key) || plan.target;
   if (!isActive(task, key)) return { kind: 'paused', ratio: value / share };
   if (key > today) return { kind: 'future', ratio: 0 };
   // An empty day on a weekly task is not a miss: the week can still be met.
-  if ((task.schedule === 'weekly' || !isScheduled(task, key)) && !value) return { kind: 'off', ratio: 0 };
+  if ((weekly || !isScheduled(task, key)) && !value) return { kind: 'off', ratio: 0 };
   return { kind: 'day', ratio: value / share };
 }
 

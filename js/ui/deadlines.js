@@ -1,12 +1,14 @@
 // Deadlines: one-shot tasks with a date. The tab (lists, month card, select mode), its sheets and form,
 // and the "Due soon" ruler on Today.
 import { REPEATS, commit, getData } from '../store.js';
-import { addDays, addMonths, eachDay, monthEnd, monthStart, todayKey, weekday } from '../schedule.js';
+import { addDays, addMonths, eachDay, monthEnd, monthStart, nowTime, todayKey, weekday } from '../schedule.js';
+import { isDateKey, isTime } from '../migrate.js';
 import {
-  daysUntil, deadlineStatus, finishDelta, groupDeadlines, isOpen, monogram, monthMarks, nextDue, rulerSlots,
-  slotTiles, splitFinished,
+  daysUntil, deadlineStatus, finishDelta, groupDeadlines, isLate, isOpen, minutesLate, minutesUntil, monogram,
+  monthMarks, nextDue, rulerSlots, slotTiles, splitFinished,
 } from '../deadlines.js';
-import { formatDate, t, weekdayNames } from '../i18n.js';
+import { formatDate, formatTime, t, weekdayNames } from '../i18n.js';
+import { formatDuration } from '../format.js';
 import { COLORS, colorField, esc, icon, radio, taskVar } from './parts.js';
 import { closeSheet, confirmSheet, openSheet, sheetHeader } from './sheet.js';
 import {
@@ -22,26 +24,38 @@ let shownMonth = null;
 
 const find = (id) => getData().deadlines.find((d) => d.id === id);
 const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
-const isDateKey = (value) => /^\d{4}-\d{2}-\d{2}$/.test(value ?? '');
 
 const dateShort = (key) => formatDate(key, { weekday: 'short', day: 'numeric', month: 'short' });
 const dateLong = (key) => formatDate(key, { weekday: 'long', day: 'numeric', month: 'long' });
 const dateTiny = (key) => formatDate(key, { day: 'numeric', month: 'short' });
+/** The date, with its time when it has one: 'Wed, Dec 30 at 18:00'. */
+const dueText = ({ due, time }, format) =>
+  (time ? t('deadlines.dateAt', { date: format(due), time: formatTime(time) }) : format(due));
 const repeatLabel = (deadline) => (deadline.repeat ? t(`deadlines.repeat.${deadline.repeat}`) : '');
 
 /** The named message for one item, the counted one for several. */
 const countMessage = (one, many, items, vars = {}) =>
   (items.length === 1 ? t(one, { name: items[0].name, ...vars }) : t(many, { n: items.length, ...vars }));
 
-/** "2 days to go", "Today", "1 day late". */
+/** Minutes left for a timed deadline due today (negative once late), or null when days are the right measure. */
+const minutesToday = (deadline, today) =>
+  (deadline.time && deadline.due === today ? minutesUntil(deadline, nowTime()) : null);
+
+/** "2 days to go", "Today", "1 day late"; on the day of a timed one "2h 40m to go". */
 function shortCountdown(deadline, today) {
+  const minutes = minutesToday(deadline, today);
+  if (minutes === 0) return t('deadlines.now');
+  if (minutes !== null) return t(minutes > 0 ? 'deadlines.timeLeft' : 'deadlines.timeLate', { amount: formatDuration(Math.abs(minutes)) });
   const n = daysUntil(deadline.due, today);
   if (n === 0) return t('deadlines.today');
   return n < 0 ? t('deadlines.shortLate', { n: -n }) : t('deadlines.shortLeft', { n });
 }
 
-/** "Today", "Tomorrow", "3 days" */
-function bigCountdown(n) {
+/** "Today", "Tomorrow", "3 days", or "2h 40m" */
+function bigCountdown(deadline, today) {
+  const minutes = minutesToday(deadline, today);
+  if (minutes !== null) return minutes ? formatDuration(Math.abs(minutes)) : t('deadlines.now');
+  const n = daysUntil(deadline.due, today);
   if (n === 0) return t('deadlines.today');
   if (n === 1) return t('deadlines.tomorrow');
   return t('deadlines.days', { n: Math.abs(n) });
@@ -51,7 +65,9 @@ function bigCountdown(n) {
 function finishText(deadline) {
   if (deadline.dropped) return t('deadlines.dropped');
   const delta = finishDelta(deadline);
-  if (delta === 0) return t('deadlines.onTheDay');
+  const late = minutesLate(deadline);
+  if (late) return t('deadlines.timeLate', { amount: formatDuration(late) });
+  if (delta === 0) return t(deadline.time && deadline.doneTime ? 'deadlines.onTime' : 'deadlines.onTheDay');
   return delta > 0 ? t('deadlines.finishedEarly', { n: delta }) : t('deadlines.finishedLate', { n: -delta });
 }
 
@@ -62,7 +78,7 @@ const tileLabel = (deadline) => monogram(deadline.name) || deadline.name.trim().
 export function renderDeadlines() {
   const today = todayKey();
   const { deadlines } = getData();
-  const { late, upcoming, finished } = groupDeadlines(deadlines, today);
+  const { late, upcoming, finished } = groupDeadlines(deadlines, today, nowTime());
   const [next, ...later] = upcoming;
   const selecting = isSelecting(SCOPE);
   const ids = (list) => list.map((d) => d.id);
@@ -126,9 +142,9 @@ function nextCard(deadline, today) {
           <span class="dl-next-text">
             <span class="eyebrow">${t('deadlines.nextUp')}</span>
             <span class="dl-next-name">${esc(deadline.name)}</span>
-            <span class="muted small">${dateLong(deadline.due)}${deadline.repeat ? ` · ${repeatLabel(deadline)}` : ''}</span>
+            <span class="muted small">${dueText(deadline, dateLong)}${deadline.repeat ? ` · ${repeatLabel(deadline)}` : ''}</span>
           </span>
-          <span class="hero hero-m dl-next-count" data-num="dl-next">${bigCountdown(daysUntil(deadline.due, today))}</span>
+          <span class="hero hero-m dl-next-count" data-num="dl-next">${bigCountdown(deadline, today)}</span>
         </span>
       </button>
     </section>`;
@@ -174,12 +190,12 @@ function doneSection(finished, today) {
 }
 
 function row(deadline, today, group) {
-  const status = deadlineStatus(deadline, today);
+  const status = deadlineStatus(deadline, today, nowTime());
   const finished = !isOpen(deadline);
   const sub = {
     done: () => t('deadlines.doneOn', { date: dateShort(deadline.doneOn) }),
     dropped: () => t('deadlines.wasDue', { date: dateShort(deadline.due) }),
-  }[status]?.() ?? dateShort(deadline.due);
+  }[status]?.() ?? dueText(deadline, dateShort);
   const far = !finished && daysUntil(deadline.due, today) > 2;
   const mark = { done: icon('check'), dropped: icon('minus') }[status] ?? '';
   const repeat = deadline.repeat && !finished
@@ -244,7 +260,7 @@ function monthDay(day, items, today) {
   const shown = items.slice(0, items.length > 3 ? 2 : 3);
   const marks = shown.map((d) => `<i class="${isOpen(d) ? '' : 'is-finished'}" style="${taskVar(d)}"></i>`).join('')
     + (items.length > 3 ? `<i class="is-more">+${items.length - 2}</i>` : '');
-  const late = items.some((d) => isOpen(d) && d.due < today);
+  const late = items.some((d) => isOpen(d) && isLate(d, today, nowTime()));
   const classes = ['cal-day', 'dl-day', day === today ? 'is-today' : '', day < today ? 'is-past' : '', late ? 'is-late' : ''].join(' ');
   return `
     <button class="${classes}" data-action="deadline-day" data-date="${day}" data-key="dl-day-${day}"
@@ -271,13 +287,15 @@ function deadlineSheet(id) {
   const deadline = find(id);
   if (!deadline) return '';
   const today = todayKey();
-  const status = deadlineStatus(deadline, today);
+  const status = deadlineStatus(deadline, today, nowTime());
   const n = daysUntil(deadline.due, today);
+  const minutes = minutesToday(deadline, today);
 
-  let count = bigCountdown(n);
+  let count = bigCountdown(deadline, today);
   let caption = n > 1 ? t('deadlines.left') : '';
+  if (status === 'upcoming' && minutes) caption = t('deadlines.timeLeftCaption');
   if (status === 'late') {
-    count = t('deadlines.days', { n: -n });
+    if (minutes === null) count = t('deadlines.days', { n: -n });
     caption = t('deadlines.pastDeadline');
   } else if (status === 'done' || status === 'dropped') {
     count = finishText(deadline);
@@ -291,7 +309,7 @@ function deadlineSheet(id) {
     late: `${button('deadline-done', t('deadlines.markDone'), 'btn-primary is-wide')}
       ${button('deadline-move', t('deadlines.newDate'))}${button('deadline-drop', t('deadlines.drop'))}`,
   }[status] ?? button('deadline-undone', t('deadlines.markNotDone'), 'is-wide');
-  const subtitle = `${t('deadlines.due', { date: dateLong(deadline.due) })}${deadline.repeat ? ` · ${repeatLabel(deadline)}` : ''}`;
+  const subtitle = `${t('deadlines.due', { date: dueText(deadline, dateLong) })}${deadline.repeat ? ` · ${repeatLabel(deadline)}` : ''}`;
 
   return `
     ${sheetHeader(esc(deadline.name), subtitle)}
@@ -310,6 +328,24 @@ function deadlineSheet(id) {
         ${button('deadline-delete', t('deadlines.delete'), 'btn-quiet btn-small btn-danger')}
       </div>
     </div>`;
+}
+
+/** All day, or at a time. The time field shows only for the second. */
+const timeField = (time) => `
+  <fieldset class="field time-field">
+    <legend class="field-label">${t('deadlines.time')}</legend>
+    <div class="segmented segmented-radio">
+      ${radio('timed', '0', t('deadlines.allDay'), !time)}
+      ${radio('timed', '1', t('deadlines.atTime'), Boolean(time))}
+    </div>
+    <input type="time" name="time" value="${time ?? '18:00'}" aria-label="${t('deadlines.time')}">
+  </fieldset>`;
+
+/** The chosen time, null for all day, or undefined when it is missing. */
+function readTime(f) {
+  if (f.get('timed') !== '1') return null;
+  const time = f.get('time')?.slice(0, 5);
+  return isTime(time) ? time : undefined;
 }
 
 const pickChips = (picks) => `
@@ -335,6 +371,7 @@ function moveSheet(ids) {
           ${pickChips(PICKS.slice(1))}
           <input type="date" name="due" min="${today}" value="${addDays(today, 1)}" aria-label="${t('deadlines.newDate')}">
         </div>
+        ${items.length === 1 ? timeField(items[0].time) : ''}
         <p class="form-error" role="alert"></p>
       </div>
       <footer class="sheet-actions">
@@ -350,7 +387,7 @@ function deadlineForm(id) {
   const deadline = id ? find(id) : null;
   if (id && !deadline) return '';
   const value = deadline ?? {
-    name: '', color: COLORS[(getData().deadlines.length + 7) % COLORS.length], due: addDays(todayKey(), 1), note: '', repeat: null,
+    name: '', color: COLORS[(getData().deadlines.length + 7) % COLORS.length], due: addDays(todayKey(), 1), time: null, note: '', repeat: null,
   };
   return `
     <form class="deadline-form" data-form="deadline" data-id="${id ?? ''}" novalidate>
@@ -366,6 +403,7 @@ function deadlineForm(id) {
           ${pickChips(PICKS)}
           <input type="date" name="due" value="${value.due}" aria-labelledby="dl-date-label">
         </div>
+        ${timeField(value.time)}
         <fieldset class="field">
           <legend class="field-label">${t('deadlines.repeats')}</legend>
           <div class="segmented segmented-radio dl-repeats">
@@ -390,11 +428,13 @@ function saveDeadline(form) {
   const f = new FormData(form);
   const repeat = REPEATS.includes(f.get('repeat')) ? f.get('repeat') : null;
   const due = f.get('due');
+  const time = readTime(f);
   const fields = {
-    name: f.get('name').trim(), color: f.get('color'), due, note: (f.get('note') ?? '').trim(), repeat,
+    name: f.get('name').trim(), color: f.get('color'), due, time, note: (f.get('note') ?? '').trim(), repeat,
     repeatDay: repeat && repeat !== 'week' && isDateKey(due) ? Number(due.slice(8)) : null,
   };
-  const error = !fields.name ? t('deadlines.errorName') : !isDateKey(fields.due) ? t('deadlines.errorDate') : '';
+  const error = (!fields.name && t('deadlines.errorName')) || (!isDateKey(due) && t('deadlines.errorDate'))
+    || (time === undefined && t('deadlines.errorTime'));
   if (error) {
     form.querySelector('.form-error').textContent = error;
     return;
@@ -403,14 +443,16 @@ function saveDeadline(form) {
   closeSheet();
   commit(t(id ? 'toast.deadlineUpdated' : 'toast.deadlineCreated', { name: fields.name }), (state) => {
     if (id) Object.assign(state.deadlines.find((d) => d.id === id), fields);
-    else state.deadlines.push({ id: newId(), ...fields, createdAt: todayKey(), doneOn: null, dropped: false, spawned: null });
+    else state.deadlines.push({ id: newId(), ...fields, createdAt: todayKey(), doneOn: null, doneTime: null, dropped: false, spawned: null });
   });
 }
 
 function saveMove(form) {
-  const due = new FormData(form).get('due');
-  if (!isDateKey(due)) {
-    form.querySelector('.form-error').textContent = t('deadlines.errorDate');
+  const f = new FormData(form);
+  const due = f.get('due');
+  const time = readTime(f);
+  if (!isDateKey(due) || time === undefined) {
+    form.querySelector('.form-error').textContent = t(isDateKey(due) ? 'deadlines.errorTime' : 'deadlines.errorDate');
     return;
   }
   const items = form.dataset.ids.split(',').map(find).filter(Boolean);
@@ -419,14 +461,17 @@ function saveMove(form) {
   if (!items.length) return;
   const ids = items.map((d) => d.id);
   commit(countMessage('toast.deadlineMoved', 'toast.deadlinesMoved', items, { date: dateTiny(due) }), (state) => {
-    state.deadlines.filter((d) => ids.includes(d.id)).forEach((d) => reopen(state, d, due));
+    state.deadlines.filter((d) => ids.includes(d.id)).forEach((d) => {
+      reopen(state, d, due);
+      if (ids.length === 1) d.time = time; // several keep their own times
+    });
   });
 }
 
 /* ---------- Today: "Due soon" ruler ---------- */
 
 export function dueSoonRuler(today) {
-  const slots = rulerSlots(getData().deadlines, today);
+  const slots = rulerSlots(getData().deadlines, today, nowTime());
   if (!slots) return '';
   const names = weekdayNames('short');
   const label = (key) => {
@@ -459,11 +504,12 @@ export function dueSoonRuler(today) {
 function finish(state, deadline, dropped = false) {
   const today = todayKey();
   deadline.doneOn = today;
+  deadline.doneTime = nowTime();
   deadline.dropped = dropped;
   if (!deadline.repeat || deadline.spawned) return null;
   const next = {
     id: newId(), name: deadline.name, color: deadline.color, note: deadline.note ?? '',
-    repeat: deadline.repeat, repeatDay: deadline.repeatDay,
+    repeat: deadline.repeat, repeatDay: deadline.repeatDay, time: deadline.time ?? null, doneTime: null,
     due: nextDue(deadline.due, deadline.repeat, deadline.repeatDay || undefined),
     createdAt: today, doneOn: null, dropped: false, spawned: null,
   };
@@ -475,7 +521,7 @@ function finish(state, deadline, dropped = false) {
 /** Back on the list (optionally with a new date). The next one it created goes away if it is still open. */
 function reopen(state, deadline, due = deadline.due) {
   const wasFinished = !isOpen(deadline);
-  Object.assign(deadline, { due, doneOn: null, dropped: false });
+  Object.assign(deadline, { due, doneOn: null, doneTime: null, dropped: false });
   if (!wasFinished || !deadline.spawned) return;
   const next = state.deadlines.find((d) => d.id === deadline.spawned);
   if (next && isOpen(next)) state.deadlines.splice(state.deadlines.indexOf(next), 1);
@@ -548,7 +594,7 @@ export const deadlineActions = {
     else openSheet(() => daySheet(el.dataset.date));
   },
   'deadline-move-late': () => {
-    const { late } = groupDeadlines(getData().deadlines, todayKey());
+    const { late } = groupDeadlines(getData().deadlines, todayKey(), nowTime());
     openSheet(() => moveSheet(late.map((d) => d.id)));
   },
   'deadline-clear': () => {

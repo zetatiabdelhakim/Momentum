@@ -1,12 +1,14 @@
 // Boot, routing, rendering and event delegation.
 import { getData, subscribe, undo } from './store.js';
 import { canUndo } from './undo.js';
-import { todayKey } from './schedule.js';
+import { nowTime, todayKey } from './schedule.js';
+import { isOpen } from './deadlines.js';
 import { currentLanguage, loadLanguage, t, translatePage } from './i18n.js';
 import { renderTimerPill, stopTimer } from './timer.js';
 import { esc, sharedActions } from './ui/parts.js';
 import { dashboardActions, renderDashboard } from './ui/dashboard.js';
 import { renderTaskDetail, taskActions, taskChanges, taskForms } from './ui/task.js';
+import { planActions } from './ui/planfields.js';
 import { renderTasks } from './ui/tasks.js';
 import { deadlineActions, deadlineForms, renderDeadlines } from './ui/deadlines.js';
 import { calendarActions } from './ui/calendar.js';
@@ -18,7 +20,7 @@ const views = {
   dashboard: renderDashboard, tasks: renderTasks, task: renderTaskDetail, deadlines: renderDeadlines, settings: renderSettings,
 };
 const actions = {
-  ...sharedActions, ...dashboardActions, ...taskActions, ...calendarActions, ...deadlineActions, ...settingsActions,
+  ...sharedActions, ...dashboardActions, ...taskActions, ...planActions, ...calendarActions, ...deadlineActions, ...settingsActions,
   ...sheetActions, ...selectActions,
   'timer-stop': stopTimer,
   undo,
@@ -31,6 +33,7 @@ const shownNumbers = new Map();
 const shownFills = new Map();
 let shownRoute = '';
 let shownDay = todayKey();
+let shownTime = nowTime();
 let toastTimer = null;
 
 function currentRoute() {
@@ -150,14 +153,22 @@ function onKey(event) {
   }
 }
 
-/** Re-render when the day changes while the app stays open. */
-function watchDayChange() {
+/** Re-render when the day changes, and each minute while a deadline is counting down in hours and minutes. */
+function watchClock() {
   const check = () => {
-    if (todayKey() === shownDay) return;
-    shownDay = todayKey();
+    const today = todayKey();
+    const newDay = today !== shownDay;
+    const newMinute = nowTime() !== shownTime;
+    if (!newDay && !newMinute) return;
+    shownDay = today;
+    shownTime = nowTime();
+    const counting = ['dashboard', 'deadlines'].includes(currentRoute().name)
+      && getData().deadlines.some((d) => d.time && d.due === today && isOpen(d));
+    if (!newDay && !counting) return;
     render();
+    refreshSheet();
   };
-  setInterval(check, 30000);
+  setInterval(check, 5000);
   document.addEventListener('visibilitychange', check);
 }
 
@@ -180,7 +191,7 @@ async function boot() {
   document.getElementById('view').addEventListener('animationend', (e) => e.target.classList.remove('bump'));
   render();
   renderTimerPill();
-  watchDayChange();
+  watchClock();
   hideSplash();
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
 }

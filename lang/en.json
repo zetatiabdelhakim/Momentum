@@ -97,6 +97,16 @@
     "namePlaceholder": "Tax papers, Pay rent…",
     "errorName": "Give the deadline a name.",
     "errorDate": "Pick a deadline date.",
+    "dateAt": "{date} at {time}",
+    "time": "Time",
+    "allDay": "All day",
+    "atTime": "At a time",
+    "timeLeft": "{amount} to go",
+    "timeLate": "{amount} late",
+    "timeLeftCaption": "left",
+    "now": "Now",
+    "onTime": "On time",
+    "errorTime": "Pick a time.",
     "more": "{n} more",
     "emptyTitle": "Nothing due yet",
     "emptyText": "Add something that needs doing once, with a date. Momentum reminds you as it gets close.",
@@ -178,7 +188,8 @@
   "schedule": {
     "perDay": "{amount} per day",
     "perWeek": "{amount} per week",
-    "everyDay": "Every day"
+    "everyDay": "Every day",
+    "varies": "{from} to {to} per day · {total} a week"
   },
   "task": {
     "paused": "Paused",
@@ -219,6 +230,18 @@
     "perDay": "Per day",
     "perWeek": "Per week",
     "weeklyHint": "Done on any days of the week.",
+    "sameTarget": "Same every day",
+    "dayByDay": "Day by day",
+    "dayOff": "Off",
+    "step": "Step",
+    "weekTotal": "{amount} a week",
+    "fromToday": "A new target counts from today. Earlier days keep theirs.",
+    "fromThisWeek": "A new target counts from this week. Earlier weeks keep theirs.",
+    "quick": "Quick buttons",
+    "quickChange": "Change",
+    "quickHint": "Tap the amounts you use. {n} of {max} chosen.",
+    "quickMax": "{max} is the most. Turn one off first.",
+    "quickMin": "Keep at least one button.",
     "create": "Create",
     "errorName": "Give the task a name.",
     "errorTarget": "Set a target above zero.",
@@ -370,7 +393,8 @@
   },
   "durationShort": {
     "h": "{h}h",
-    "m": "{m}m"
+    "m": "{m}m",
+    "hm": "{h}h{m}"
   },
   "erase": {
     "title": "Erase all data?",

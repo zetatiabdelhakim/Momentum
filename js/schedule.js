@@ -13,6 +13,12 @@ export function fromKey(key) {
 
 export const todayKey = () => toKey(new Date());
 
+/** The local time as 'HH:MM', which sorts like a clock. */
+export function nowTime() {
+  const now = new Date();
+  return `${pad(now.getHours())}:${pad(now.getMinutes())}`;
+}
+
 export function addDays(key, n) {
   const date = fromKey(key);
   date.setDate(date.getDate() + n);
@@ -60,12 +66,40 @@ export const currentPause = (task, key) =>
 
 export const isActive = (task, key) => key >= task.createdAt && !isPaused(task, key);
 
+/**
+ * A plan is what a task asks for: { schedule, target, days, dayTargets }.
+ * The task itself holds the current one; `task.past` holds older ones, oldest first, each valid through `until`.
+ */
+export const planOn = (task, key) => task.past?.find((plan) => key <= plan.until) ?? task;
+
+/** A per-day task's target on one date, 0 on days off. `dayTargets` (Monday first) overrides the single target. */
+export function targetOn(task, key) {
+  const plan = planOn(task, key);
+  if (plan.dayTargets) return plan.dayTargets[weekday(key) - 1];
+  return plan.days.includes(weekday(key)) ? plan.target : 0;
+}
+
 export const isScheduled = (task, key) =>
-  task.schedule === 'weekly' || task.days.includes(weekday(key));
+  planOn(task, key).schedule === 'weekly' || targetOn(task, key) > 0;
+
+const planOf = ({ schedule, target, days, dayTargets = null }) => ({ schedule, target, days, dayTargets });
+const samePlan = (a, b) => JSON.stringify(planOf(a)) === JSON.stringify(planOf(b));
+
+/**
+ * The past plans to store when `task` is changed to `next` today, so finished days keep the target they had.
+ * A new per-day plan counts from today; a new weekly goal from this Monday, so the week is never half old, half new.
+ */
+export function pastPlans(task, next, today) {
+  const until = addDays(next.schedule === 'weekly' ? weekStart(today) : today, -1);
+  if (until < task.createdAt) return [];
+  const past = (task.past ?? []).filter((plan) => plan.until < until);
+  const old = planOn(task, until);
+  return samePlan(old, next) ? past : [...past, { until, ...planOf(old) }];
+}
 
 /** The amount a task asks for on one day. Per-week targets spread evenly: target ÷ 7 per active day. */
 export function expectedOn(task, key) {
   if (!isActive(task, key)) return 0;
-  if (task.schedule === 'weekly') return task.target / 7;
-  return isScheduled(task, key) ? task.target : 0;
+  const plan = planOn(task, key);
+  return plan.schedule === 'weekly' ? plan.target / 7 : targetOn(task, key);
 }

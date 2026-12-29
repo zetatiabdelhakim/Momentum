@@ -1,7 +1,7 @@
 // Month calendar of dots for one task, and the sheet for editing a single day.
 import { commit, getData, getEntry, setEntry } from '../store.js';
 import {
-  addMonths, eachDay, expectedOn, isActive, isScheduled, monthEnd, monthStart,
+  addMonths, eachDay, expectedOn, isActive, isScheduled, monthEnd, monthStart, planOn, targetOn,
   weekEnd, weekStart, weekday,
 } from '../schedule.js';
 import { dayLevel, done, expected, percent, taskPeriodPercents } from '../stats.js';
@@ -59,7 +59,7 @@ function dayCell(task, logs, day, today) {
 
 function dayContext(task, logs, date) {
   if (!isActive(task, date)) return { text: t('day.paused'), pct: null };
-  if (task.schedule === 'weekly') {
+  if (planOn(task, date).schedule === 'weekly') {
     const from = weekStart(date);
     const to = weekEnd(date);
     const weekDone = done(task, logs, from, to);
@@ -71,7 +71,7 @@ function dayContext(task, logs, date) {
   }
   if (!isScheduled(task, date)) return { text: t('day.unscheduled'), pct: null };
   return {
-    text: t('day.target', { target: formatWithUnit(task, task.target) }),
+    text: t('day.target', { target: formatWithUnit(task, targetOn(task, date)) }),
     pct: percent(logs[task.id]?.[date]?.value ?? 0, expectedOn(task, date)),
   };
 }

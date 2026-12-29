@@ -1,30 +1,48 @@
 // Task detail, the create/edit form, pausing, archiving and deleting.
 import { commit, getData } from '../store.js';
-import { addDays, currentPause, eachDay, todayKey, weekEnd, weekStart } from '../schedule.js';
+import { addDays, currentPause, eachDay, pastPlans, todayKey, weekEnd, weekStart } from '../schedule.js';
+import { ONE, dayGroups } from '../amounts.js';
 import { dayLevel, done, expected, taskPercent } from '../stats.js';
 import { formatDate, t, weekdayNames } from '../i18n.js';
-import { formatFraction, formatWithUnit } from '../format.js';
+import { formatFraction, formatValue, formatWithUnit } from '../format.js';
 import { COLORS, colorField, esc, icon, percentNum, radio, taskVar } from './parts.js';
 import { calendarCard } from './calendar.js';
+import { dayEditor, quickField, readPlan, startDraft, syncPlan, twoLetters } from './planfields.js';
 import { closeSheet, confirmSheet, openSheet, sheetHeader } from './sheet.js';
 import { endSelect, pickedIds, takeSelection } from './select.js';
 
 const ALL_DAYS = [1, 2, 3, 4, 5, 6, 7];
-const FRACTION_PARTS = [0, 3, 4, 6, 8, 9]; // twelfths: —, ¼, ⅓, ½, ⅔, ¾
+const FRACTION_PARTS = [0, 3, 6, 8, 12, 16, 18]; // 24ths: —, ⅛, ¼, ⅓, ½, ⅔, ¾
 
-/** 'Mon' → 'Mo', 'lun.' → 'Lu' */
-function twoLetters(name) {
-  const letters = name.replace(/[^\p{L}]/gu, '');
-  return letters.charAt(0).toLocaleUpperCase() + letters.charAt(1);
-}
+/** The usual parts, plus the task's own when it is a less common one (day-by-day steps can reach any). */
+const partOptions = (part) => [...new Set([...FRACTION_PARTS, part])].sort((a, b) => a - b);
 
 const findTask = (id) => getData().tasks.find((task) => task.id === id);
 const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+
+/** [1, 2, 3, 4, 5] → 'Mon–Fri', [2, 6] → 'Tue, Sat' */
+function dayRange(days, names) {
+  const inRow = days.length > 2 && days.at(-1) - days[0] === days.length - 1;
+  return inRow ? `${names[days[0] - 1]}–${names[days.at(-1) - 1]}` : days.map((d) => names[d - 1]).join(', ');
+}
+
+/** '1h Mon–Fri · 2h Sat', or the smallest and largest day when there are many different ones. */
+function variedText(task, names) {
+  const groups = dayGroups(task.dayTargets);
+  if (groups.length <= 2) return groups.map(({ amount, days }) => `${formatWithUnit(task, amount)} ${dayRange(days, names)}`).join(' · ');
+  const amounts = groups.map(({ amount }) => amount);
+  return t('schedule.varies', {
+    from: formatValue(task, Math.min(...amounts)),
+    to: formatWithUnit(task, Math.max(...amounts)),
+    total: formatWithUnit(task, task.dayTargets.reduce((a, b) => a + b, 0)),
+  });
+}
 
 export function scheduleText(task) {
   const amount = formatWithUnit(task, task.target);
   if (task.schedule === 'weekly') return t('schedule.perWeek', { amount });
   const names = weekdayNames('short');
+  if (task.dayTargets) return variedText(task, names);
   const days = task.days.length === 7 ? t('schedule.everyDay') : task.days.map((d) => names[d - 1]).join(', ');
   return `${t('schedule.perDay', { amount })} · ${days}`;
 }
@@ -112,17 +130,19 @@ function taskForm(id) {
   if (id && !task) return '';
   const value = task ?? {
     name: '', color: COLORS[getData().tasks.length % COLORS.length], type: 'time', unit: '',
-    target: 60, schedule: 'daily', days: ALL_DAYS, remindersOn: true,
+    target: 60, schedule: 'daily', days: ALL_DAYS, dayTargets: null, remindersOn: true,
   };
+  const varies = Boolean(value.dayTargets);
+  const hasPast = Boolean(task && task.createdAt < todayKey());
   const typeLocked = Boolean(task && Object.keys(getData().logs[task.id] ?? {}).length);
   const isTime = value.type === 'time';
   const dayLabels = weekdayNames('short').map(twoLetters);
   const longNames = weekdayNames('long');
 
   return `
-    <form class="task-form" data-form="task" data-id="${id ?? ''}" novalidate>
+    <form class="task-form" data-form="task" data-id="${id ?? ''}" style="${taskVar(value)}" novalidate>
       ${sheetHeader(t(task ? 'form.editTitle' : 'form.newTitle'))}
-      <div class="sheet-body">
+      <div class="sheet-body" data-change="task-form">
         <label class="field">
           <span class="field-label">${t('form.name')}</span>
           <input name="name" maxlength="40" required value="${esc(value.name)}" placeholder="${t('form.namePlaceholder')}" ${task ? '' : 'data-autofocus'}>
@@ -140,8 +160,21 @@ function taskForm(id) {
         </fieldset>
 
         <fieldset class="field">
+          <legend class="field-label">${t('form.schedule')}</legend>
+          <div class="segmented segmented-radio">
+            ${radio('schedule', 'daily', t('form.perDay'), value.schedule === 'daily')}
+            ${radio('schedule', 'weekly', t('form.perWeek'), value.schedule === 'weekly')}
+          </div>
+          <p class="hint only-weekly">${t('form.weeklyHint')}</p>
+        </fieldset>
+
+        <fieldset class="field">
           <legend class="field-label">${t('form.target')}</legend>
-          <div class="inline-fields only-time">
+          <div class="segmented segmented-radio only-daily">
+            ${radio('varies', '0', t('form.sameTarget'), !varies)}
+            ${radio('varies', '1', t('form.dayByDay'), varies)}
+          </div>
+          <div class="inline-fields only-time only-same">
             <label class="unit-input"><input type="number" name="hours" min="0" max="24" inputmode="numeric"
               value="${isTime ? Math.floor(value.target / 60) : 1}"><span>${t('form.hours')}</span></label>
             <label class="unit-input"><input type="number" name="minutes" min="0" max="59" step="5" inputmode="numeric"
@@ -149,27 +182,22 @@ function taskForm(id) {
           </div>
           <div class="inline-fields only-fraction">
             <input type="number" name="whole" min="0" max="99" inputmode="numeric" aria-label="${t('form.whole')}"
-              value="${isTime ? 1 : Math.floor(value.target / 12)}">
-            <select name="part" aria-label="${t('form.part')}">
-              ${FRACTION_PARTS.map((p) => `<option value="${p}" ${!isTime && value.target % 12 === p ? 'selected' : ''}>${p ? formatFraction(p) : '—'}</option>`).join('')}
+              value="${isTime ? 1 : Math.floor(value.target / ONE)}" class="only-same">
+            <select name="part" class="only-same" aria-label="${t('form.part')}">
+              ${partOptions(isTime ? 0 : value.target % ONE).map((p) => `<option value="${p}" ${!isTime && value.target % ONE === p ? 'selected' : ''}>${p ? formatFraction(p) : '—'}</option>`).join('')}
             </select>
             <input name="unit" maxlength="20" value="${esc(value.unit)}" placeholder="${t('form.unitPlaceholder')}" aria-label="${t('form.unit')}">
           </div>
-        </fieldset>
-
-        <fieldset class="field">
-          <legend class="field-label">${t('form.schedule')}</legend>
-          <div class="segmented segmented-radio">
-            ${radio('schedule', 'daily', t('form.perDay'), value.schedule === 'daily')}
-            ${radio('schedule', 'weekly', t('form.perWeek'), value.schedule === 'weekly')}
-          </div>
-          <div class="weekdays only-daily">
+          <div class="weekdays only-daily only-same">
             ${ALL_DAYS.map((d) => `
               <label title="${longNames[d - 1]}"><input type="checkbox" name="days" value="${d}" ${value.days.includes(d) ? 'checked' : ''}
                 aria-label="${longNames[d - 1]}"><span>${dayLabels[d - 1]}</span></label>`).join('')}
           </div>
-          <p class="hint only-weekly">${t('form.weeklyHint')}</p>
+          <div class="day-editor only-daily only-varies" data-part="days" data-type="${value.type}">${dayEditor(value.unit)}</div>
+          ${hasPast ? `<p class="hint only-daily">${t('form.fromToday')}</p><p class="hint only-weekly">${t('form.fromThisWeek')}</p>` : ''}
         </fieldset>
+
+        <div class="field" data-part="quick">${quickField()}</div>
 
         <label class="switch-row">
           <span>${t('task.reminders')}</span>
@@ -188,18 +216,13 @@ function readForm(form) {
   const f = new FormData(form);
   const existing = findTask(form.dataset.id);
   const type = f.get('type') ?? existing.type; // disabled radios are not submitted
-  const schedule = f.get('schedule');
-  const target = type === 'time'
-    ? Number(f.get('hours')) * 60 + Number(f.get('minutes'))
-    : Number(f.get('whole')) * 12 + Number(f.get('part'));
   return {
     name: f.get('name').trim(),
     color: f.get('color'),
     type,
     unit: type === 'fraction' ? f.get('unit').trim() : '',
-    target: Math.round(target),
-    schedule,
-    days: schedule === 'daily' ? f.getAll('days').map(Number) : ALL_DAYS,
+    schedule: f.get('schedule'),
+    ...readPlan(form),
     remindersOn: f.has('remindersOn'),
   };
 }
@@ -221,8 +244,14 @@ function saveTask(form) {
   const id = form.dataset.id;
   closeSheet();
   commit(t(id ? 'toast.taskUpdated' : 'toast.taskCreated', { name: fields.name }), (state) => {
-    if (id) Object.assign(state.tasks.find((task) => task.id === id), fields);
-    else state.tasks.push({ id: newId(), ...fields, createdAt: todayKey(), pauses: [], archived: false });
+    if (!id) {
+      state.tasks.push({ id: newId(), ...fields, past: [], createdAt: todayKey(), pauses: [], archived: false });
+      return;
+    }
+    const task = state.tasks.find((x) => x.id === id);
+    // The type can only change while nothing is logged, and then there is no past worth keeping.
+    const past = task.type === fields.type ? pastPlans(task, { ...task, ...fields }, todayKey()) : [];
+    Object.assign(task, fields, { past });
   });
 }
 
@@ -320,8 +349,8 @@ function deleteTasks(tasks) {
 const picked = () => takeSelection(getData().tasks).map(findTask);
 
 export const taskActions = {
-  'new-task': () => openSheet(() => taskForm(null)),
-  'edit-task': (el) => openSheet(() => taskForm(el.dataset.task)),
+  'new-task': () => { startDraft(null); openSheet(() => taskForm(null)); },
+  'edit-task': (el) => { startDraft(findTask(el.dataset.task)); openSheet(() => taskForm(el.dataset.task)); },
   pause: (el) => openSheet(() => pauseForm([el.dataset.task])),
   resume: (el) => setTask(el.dataset.task, 'toast.resumed', resumeTask),
   archive: (el) => setTask(el.dataset.task, 'toast.archived', archiveTask),
@@ -343,6 +372,7 @@ export const taskActions = {
 export const taskForms = { task: saveTask, pause: savePause };
 
 export const taskChanges = {
+  'task-form': (el) => syncPlan(el.closest('form')),
   'task-reminders': (el) => setTask(el.dataset.task, el.checked ? 'toast.remindersOn' : 'toast.remindersOff',
     (task) => { task.remindersOn = el.checked; }),
 };

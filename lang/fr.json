@@ -97,6 +97,16 @@
     "namePlaceholder": "Impôts, loyer…",
     "errorName": "Donnez un nom à l’échéance.",
     "errorDate": "Choisissez une date d’échéance.",
+    "dateAt": "{date} à {time}",
+    "time": "Heure",
+    "allDay": "Toute la journée",
+    "atTime": "À une heure précise",
+    "timeLeft": "Encore {amount}",
+    "timeLate": "{amount} de retard",
+    "timeLeftCaption": "restantes",
+    "now": "Maintenant",
+    "onTime": "À l’heure",
+    "errorTime": "Choisissez une heure.",
     "more": "{n} de plus",
     "emptyTitle": "Aucune échéance",
     "emptyText": "Ajoutez une chose à faire une seule fois, avec une date. Momentum vous la rappelle quand elle approche.",
@@ -178,7 +188,8 @@
   "schedule": {
     "perDay": "{amount} par jour",
     "perWeek": "{amount} par semaine",
-    "everyDay": "Tous les jours"
+    "everyDay": "Tous les jours",
+    "varies": "De {from} à {to} par jour · {total} par semaine"
   },
   "task": {
     "paused": "En pause",
@@ -219,6 +230,18 @@
     "perDay": "Par jour",
     "perWeek": "Par semaine",
     "weeklyHint": "À faire n’importe quel jour de la semaine.",
+    "sameTarget": "Pareil chaque jour",
+    "dayByDay": "Jour par jour",
+    "dayOff": "Repos",
+    "step": "Pas",
+    "weekTotal": "{amount} par semaine",
+    "fromToday": "Le nouvel objectif compte à partir d’aujourd’hui. Les jours passés gardent le leur.",
+    "fromThisWeek": "Le nouvel objectif compte à partir de cette semaine. Les semaines passées gardent le leur.",
+    "quick": "Boutons rapides",
+    "quickChange": "Modifier",
+    "quickHint": "Touchez les quantités utiles. {n} sur {max} choisies.",
+    "quickMax": "{max} au maximum. Retirez-en une d’abord.",
+    "quickMin": "Gardez au moins un bouton.",
     "create": "Créer",
     "errorName": "Donnez un nom à la tâche.",
     "errorTarget": "Fixez un objectif supérieur à zéro.",
@@ -370,7 +393,8 @@
   },
   "durationShort": {
     "h": "{h}h",
-    "m": "{m}m"
+    "m": "{m}m",
+    "hm": "{h}h{m}"
   },
   "erase": {
     "title": "Effacer toutes les données ?",

@@ -6,11 +6,20 @@ const DAY_MS = 86400000;
 /** Whole days from `today` to `due`; negative once the deadline has passed. */
 export const daysUntil = (due, today) => Math.round((fromKey(due) - fromKey(today)) / DAY_MS);
 
+const toMinutes = (time) => Number(time.slice(0, 2)) * 60 + Number(time.slice(3));
+
+/** Minutes from `now` to a timed deadline that is due today; negative once it has passed. */
+export const minutesUntil = (deadline, now) => toMinutes(deadline.time) - toMinutes(now);
+
+/** An all-day deadline is late the next day; a timed one as soon as its time has come. */
+export const isLate = (deadline, today, now = '00:00') =>
+  deadline.due < today || (deadline.due === today && Boolean(deadline.time) && deadline.time <= now);
+
 /** 'dropped' | 'done' | 'late' | 'upcoming' */
-export function deadlineStatus(deadline, today) {
+export function deadlineStatus(deadline, today, now) {
   if (deadline.dropped) return 'dropped';
   if (deadline.doneOn) return 'done';
-  return deadline.due < today ? 'late' : 'upcoming';
+  return isLate(deadline, today, now) ? 'late' : 'upcoming';
 }
 
 export const isOpen = (deadline) => !deadline.dropped && !deadline.doneOn;
@@ -18,24 +27,32 @@ export const isOpen = (deadline) => !deadline.dropped && !deadline.doneOn;
 /** How many days before the deadline it was finished (negative = after). */
 export const finishDelta = (deadline) => daysUntil(deadline.due, deadline.doneOn);
 
-const byDue = (a, b) => a.due.localeCompare(b.due) || a.name.localeCompare(b.name);
+/** Minutes past its time when a timed deadline was finished on its own day, else 0. */
+export function minutesLate({ due, time, doneOn, doneTime }) {
+  return time && doneTime && doneOn === due ? Math.max(0, toMinutes(doneTime) - toMinutes(time)) : 0;
+}
 
-export function groupDeadlines(list, today) {
+const ALL_DAY = '24:00'; // sorts after every time of the same day
+const byDue = (a, b) => a.due.localeCompare(b.due)
+  || (a.time ?? ALL_DAY).localeCompare(b.time ?? ALL_DAY) || a.name.localeCompare(b.name);
+
+export function groupDeadlines(list, today, now) {
   const open = list.filter(isOpen).sort(byDue);
   return {
-    late: open.filter((d) => d.due < today),
-    upcoming: open.filter((d) => d.due >= today),
+    late: open.filter((d) => isLate(d, today, now)),
+    upcoming: open.filter((d) => !isLate(d, today, now)),
     finished: list.filter((d) => !isOpen(d)).sort((a, b) => b.doneOn.localeCompare(a.doneOn) || byDue(a, b)),
   };
 }
 
 /** The Today ruler: late, today and the next 2 days. null when there is nothing to show. */
-export function rulerSlots(list, today) {
+export function rulerSlots(list, today, now) {
   const open = list.filter(isOpen).sort(byDue);
   const days = [today, addDays(today, 1), addDays(today, 2)];
+  const late = open.filter((d) => isLate(d, today, now));
   const slots = [
-    { key: 'late', items: open.filter((d) => d.due < today) },
-    ...days.map((key) => ({ key, items: open.filter((d) => d.due === key) })),
+    { key: 'late', items: late },
+    ...days.map((key) => ({ key, items: open.filter((d) => d.due === key && !late.includes(d)) })),
   ];
   return slots.some((slot) => slot.items.length) ? slots : null;
 }

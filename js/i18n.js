@@ -35,6 +35,13 @@ export function translatePage(root = document) {
 
 export const formatDate = (key, options) => new Intl.DateTimeFormat(lang, options).format(fromKey(key));
 
+/** '18:00' → '6:00 PM' or '18:00', following the clock the device uses. */
+export function formatTime(time) {
+  const { hour12 } = new Intl.DateTimeFormat(undefined, { hour: 'numeric' }).resolvedOptions();
+  const [h, m] = time.split(':').map(Number);
+  return new Intl.DateTimeFormat(lang, { hour: 'numeric', minute: '2-digit', hour12 }).format(new Date(2024, 0, 1, h, m));
+}
+
 export const formatNumber = (n) => new Intl.NumberFormat(lang, { maximumFractionDigits: 0 }).format(n);
 
 /** Monday-first weekday names: style is 'narrow', 'short' or 'long'. */

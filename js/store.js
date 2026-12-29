@@ -1,9 +1,9 @@
 // App state, persisted to localStorage. Every user change goes through commit() so it can be undone.
 import { pushUndo, popUndo } from './undo.js';
+import { SCHEMA_VERSION, isDateKey, isTime, isValidTask, migrate } from './migrate.js';
 import { addDays, todayKey, weekId } from './schedule.js';
 
 const STORAGE_KEY = 'momentum';
-export const SCHEMA_VERSION = 1;
 
 const freshState = () => ({
   version: SCHEMA_VERSION,
@@ -19,7 +19,7 @@ export const REPEATS = ['week', 'month', 'year'];
 
 /** Fills in the fields older deadlines (and older backups) don't have. */
 export const normalizeDeadline = (d) => ({
-  color: 'slate', createdAt: d.due, note: '', repeatDay: null, spawned: null,
+  color: 'slate', createdAt: d.due, note: '', repeatDay: null, spawned: null, time: null, doneTime: null,
   ...d,
   doneOn: d.doneOn ?? null, dropped: Boolean(d.dropped), repeat: d.repeat ?? null,
 });
@@ -31,7 +31,7 @@ function load() {
   try {
     const saved = JSON.parse(localStorage.getItem(STORAGE_KEY));
     if (!saved) return freshState();
-    const state = { ...freshState(), ...saved, settings: { ...freshState().settings, ...saved.settings } };
+    const state = { ...freshState(), ...migrate(saved), settings: { ...freshState().settings, ...saved.settings } };
     state.deadlines = state.deadlines.map(normalizeDeadline);
     return dropOldDismissals(state);
   } catch {
@@ -97,24 +97,15 @@ export function exportState() {
   return { ...rest, exportedAt: new Date().toISOString() };
 }
 
-const isDateKey = (value) => typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value);
-
-function isValidTask(task) {
-  return task && typeof task.id === 'string' && typeof task.name === 'string'
-    && ['time', 'fraction'].includes(task.type) && ['daily', 'weekly'].includes(task.schedule)
-    && Number.isFinite(task.target) && task.target > 0
-    && Array.isArray(task.days) && Array.isArray(task.pauses) && isDateKey(task.createdAt);
-}
-
 const isValidDeadline = (d) => d && typeof d.id === 'string' && typeof d.name === 'string' && isDateKey(d.due)
-  && (d.doneOn == null || isDateKey(d.doneOn))
+  && (d.doneOn == null || isDateKey(d.doneOn)) && [d.time, d.doneTime].every((time) => time == null || isTime(time))
   && (d.repeat == null || REPEATS.includes(d.repeat)) && (d.note == null || typeof d.note === 'string');
 
 /** Returns { state, summary } for a valid backup, or null. */
 export function parseBackup(text) {
   let backup;
   try { backup = JSON.parse(text); } catch { return null; }
-  if (!backup || backup.version !== SCHEMA_VERSION || !Array.isArray(backup.tasks)) return null;
+  if (!backup || ![1, SCHEMA_VERSION].includes(backup.version) || !Array.isArray(backup.tasks)) return null;
   if (!backup.tasks.every(isValidTask) || typeof backup.logs !== 'object' || !backup.logs) return null;
   const deadlines = backup.deadlines ?? []; // backups made before deadlines existed have none
   if (!Array.isArray(deadlines) || !deadlines.every(isValidDeadline)) return null;
@@ -124,15 +115,16 @@ export function parseBackup(text) {
     ...Object.values(backup.logs).flatMap((taskLogs) => Object.keys(taskLogs)),
   ].filter(isDateKey).sort();
 
+  const { tasks, logs } = migrate(backup);
   const state = {
     ...freshState(),
     settings: { ...data.settings, ...backup.settings }, // a file without settings keeps the current ones
-    tasks: backup.tasks,
-    logs: backup.logs,
+    tasks,
+    logs,
     deadlines: deadlines.map(normalizeDeadline),
     dismissed: backup.dismissed ?? {},
   };
-  return { state, summary: { tasks: backup.tasks.length, deadlines: deadlines.length, from: dates[0], to: dates.at(-1) } };
+  return { state, summary: { tasks: tasks.length, deadlines: deadlines.length, from: dates[0], to: dates.at(-1) } };
 }
 
 export function replaceState(message, next) {
